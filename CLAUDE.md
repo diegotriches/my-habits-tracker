@@ -66,6 +66,7 @@ eas update --branch preview --platform android --message "..."             # OTA
 - Não execute `git commit`, `git push`, `eas build` nem `eas update` sem pedido explícito.
 - Não use `npm audit fix --force`: a "correção" dele para os pacotes do Expo é instalar uma versão mais antiga do SDK. O `npm audit fix` simples pode, mas confira depois com `npx expo install --check` e um `npx expo export --platform android`.
 - A cada mudança relevante (nova funcionalidade, pendência resolvida, mudança de arquitetura, setup ou build), verifique se o `README.md` precisa ser atualizado — inclusive removendo itens resolvidos de "Pendências conhecidas" — e avise antes de concluir. Se o README ficar grande demais, proponha mover detalhes para documentação por módulo em `docs/`.
+- Melhorias planejadas e em decisão ficam em `docs/roadmap.md`: ao concluir ou descartar um item, mova-o para a seção correspondente (com data ou motivo).
 - Ao concluir uma tarefa, apresente:
   1. a mensagem de commit sugerida no padrão do projeto;
   2. a lista do que precisa ser validado manualmente no dispositivo (visual, notificações, reboot/reinstalação), já que não é possível testar no celular.

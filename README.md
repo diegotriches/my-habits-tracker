@@ -50,7 +50,7 @@ plugins/                # Config plugin do Expo para o módulo nativo de alarmes
   java/                 # AlarmReceiver, AlarmStorage, BootReceiver, ExactAlarmModule/Package, PendingCompletionStorage
 assets/images/          # Ícones, splash, favicon
 assets/sounds/          # Sons dos lembretes (um canal Android por som)
-docs/                   # Roteiro de testes manuais (manual-testing.md)
+docs/                   # Roteiro de testes manuais (manual-testing.md) e de melhorias (roadmap.md)
 ```
 
 `android/` é gerado via `expo prebuild` e **não é commitado** — qualquer mudança em `plugins/` ou `app.json` que afete o nativo exige `npx expo prebuild --clean` antes do próximo build.
@@ -302,8 +302,7 @@ npx supabase functions deploy delete-account --project-ref <ref> --use-api
 ## Pendências conhecidas
 
 - **Validação manual no aparelho** das seções pendentes do [docs/manual-testing.md](docs/manual-testing.md) — em especial as de 19 a 29/11/2026 (seções 21–29), que dependem da build de produção de 27/11 (mudanças nativas do "Feito"): até ela estar instalada, nenhum `eas update` posterior chega ao aparelho
-- **Atualizar o Expo SDK** (hoje 54): o `npm audit` ainda aponta 25 alertas (5 altos, nenhum crítico) que só saem com um SDK novo — quase todos em ferramentas de desenvolvimento; no app, só o parse de deep links do `expo-router` (`query-string`/`decode-uri-component`, negação de serviço com link malformado). Não use `npm audit fix --force`: ele troca o `expo` pela versão 52. Atualizar o SDK exige build nova e o roteiro de testes completo
-- **Widget na tela inicial (Android)**, para marcar sem abrir o app: ficou de fora do roteiro de melhorias de 12/11/2026 por decisão. É nativo (exige build nova, não sai por OTA) e precisaria gravar na mesma fila local do botão "Feito" (`PendingCompletionStorage`).
+- **Roteiro de melhorias** — próximas melhorias (tipar os formulários de hábito, atualizar o Expo SDK, não lembrar com a meta semanal batida, análise com IA por hábito) e as que ainda estão em decisão (monitoramento de erros, testes com Maestro, widget, disparo manual do CI): ver [docs/roadmap.md](docs/roadmap.md)
 
 ## Antes de publicar na Play Store
 
