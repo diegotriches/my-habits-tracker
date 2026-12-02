@@ -1,6 +1,6 @@
 # Roteiro de testes manuais pendentes
 
-Testes que ainda precisam ser feitos no aparelho (não há testes automatizados de interface, notificações nem código nativo). As seções 1–20 são das correções de 11–12/11/2026; as 21–29, das mudanças de 19 a 27/11/2026, e precisam da build de produção de 27/11 (as seções 27 e 28 são nativas; as outras chegam por `eas update`, mas só a essa build). Marque cada item ao concluir e remova a seção quando estiver toda validada.
+Testes que ainda precisam ser feitos no aparelho (não há testes automatizados de interface, notificações nem código nativo). As seções 1–20 são das correções de 11–12/11/2026; as 21–29, das mudanças de 19 a 27/11/2026, e precisam da build de produção de 27/11 (as seções 27 e 28 são nativas; as outras chegam por `eas update`, mas só a essa build); a 30, das funções de IA (02/12/2026). Marque cada item ao concluir e remova a seção quando estiver toda validada.
 
 Já validado no Galaxy S23 nessa época: alarmes (desativar/editar/excluir lembrete, vários lembretes por hábito, frequência, "Adiar"), ressincronização ao reinstalar/offline/lembrete iminente, ícone, toque na notificação, "Feito" com o app fechado e aberto, "Registrar", sons Sino e Gota d'água, horário sem deriva, reboot e nome atualizado após editar.
 
@@ -304,3 +304,36 @@ Mudança nativa: só vale numa build nova. Use um hábito sem meta numérica com
 - [ ] Deixar o app em segundo plano de um dia para o outro, com um hábito diário não feito no dia anterior: ao voltar, o streak dele zera e o "hoje" é o dia novo
 - [ ] Offline (modo avião), voltar depois de 5 min: a tela continua com os dados, sem mensagem de erro; marcações feitas offline continuam marcadas
 - [ ] Marcar um dia e, logo depois, sair e voltar ao app (após 5 min): a marcação não "some"
+
+## 30. Funções de IA
+
+Antes: migration `20261202120000_ai_usage.sql` aplicada, segredo `ANTHROPIC_API_KEY` cadastrado e funções `ai-assistant` e `delete-account` com deploy feito. Só JS no app: chega por `eas update`.
+
+**Análise com IA (Estatísticas)**
+
+- [ ] O card "Análise com IA" aparece no fim da tela, com o aviso de que os dados vão para a Anthropic
+- [ ] "Analisar meus hábitos": mostra "Analisando...", e em até ~1 min aparecem o resumo e de 2 a 5 observações em português, com os nomes certos dos hábitos e números que batem com o heatmap
+- [ ] Hábito negativo marcado (evitado) aparece como coisa boa, nunca como falha
+- [ ] Hábito criado nesta semana não é criticado por falta de histórico
+- [ ] Sair e voltar à tela: a última análise continua lá, com a data e "restam N análises hoje"
+- [ ] Gerar 5 análises no mesmo dia: a 6ª mostra a mensagem de limite diário (e no dia seguinte volta a funcionar)
+- [ ] Offline: aparece o aviso "Sem conexão" e nada é consumido; a análise salva continua visível
+- [ ] Tocar duas vezes rápido no botão: só um pedido é feito
+- [ ] TalkBack: o botão diz o estado ("Analisando seus hábitos") e cada observação é lida inteira
+
+**Descrever com IA (criar hábito)**
+
+- [ ] No topo do formulário, "Descrever com IA" vem recolhido; tocar abre o campo
+- [ ] "beber 2 litros de água todo dia, lembrete às 9h e às 15h": nome "Beber água", meta 2 litros, diário, lembretes 09:00 e 15:00
+- [ ] "correr segunda, quarta e sexta às 7h": dias específicos Seg, Qua, Sex e lembrete 07:00
+- [ ] "meditar 3 vezes por semana": meta "3x por semana"
+- [ ] "parar de fumar": hábito negativo "Não fumar"
+- [ ] Texto sem sentido ("qual a capital da França?"): mensagem de que não encontrou um hábito, formulário intacto
+- [ ] Depois de preencher, mudar qualquer campo à mão e salvar: o hábito é criado com os valores revisados, e os lembretes tocam
+- [ ] Nada é salvo antes de tocar em Salvar (cancelar descarta, com a confirmação de sempre)
+- [ ] Offline: aviso "Sem conexão"
+
+**Conta e privacidade**
+
+- [ ] Dados e Privacidade menciona o envio à Anthropic
+- [ ] Excluir uma conta que usou a IA: a exclusão conclui sem erro (a `ai_usage` também é apagada)

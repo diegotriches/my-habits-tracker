@@ -10,10 +10,32 @@ export type Database = {
   // Allows to automatically instantiate createClient with right options
   // instead of createClient<Database, { PostgrestVersion: 'XX' }>(URL, KEY)
   __InternalSupabase: {
-    PostgrestVersion: "14.1"
+    PostgrestVersion: "14.18"
   }
   public: {
     Tables: {
+      ai_usage: {
+        Row: {
+          count: number
+          day: string
+          feature: Database["public"]["Enums"]["ai_feature"]
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          count?: number
+          day: string
+          feature: Database["public"]["Enums"]["ai_feature"]
+          user_id: string
+        }
+        Update: {
+          count?: number
+          day?: string
+          feature?: Database["public"]["Enums"]["ai_feature"]
+          user_id?: string
+        }
+        Relationships: []
+      }
       completions: {
         Row: {
           completed_at: string
@@ -23,6 +45,7 @@ export type Database = {
           value_achieved: number | null
           was_synced: boolean
         }
+        ComputedFields: never
         Insert: {
           completed_at: string
           created_at?: string
@@ -69,6 +92,7 @@ export type Database = {
           updated_at: string
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           afternoon_enabled?: boolean
           afternoon_notification_id?: string | null
@@ -142,6 +166,7 @@ export type Database = {
           updated_at: string
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           archived_at?: string | null
           color?: string
@@ -207,6 +232,7 @@ export type Database = {
           user_id: string
           vibration_enabled: boolean
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           default_snooze_minutes?: number
@@ -245,6 +271,7 @@ export type Database = {
           id: string
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           avatar_url?: string | null
           created_at?: string
@@ -272,6 +299,7 @@ export type Database = {
           sound: string | null
           time: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           days_of_week?: number[] | null
@@ -311,6 +339,7 @@ export type Database = {
           last_completion_date: string | null
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           best_streak?: number
           current_streak?: number
@@ -342,9 +371,25 @@ export type Database = {
       [_ in never]: never
     }
     Functions: {
+      consume_ai_quota: {
+        Args: {
+          p_feature: Database["public"]["Enums"]["ai_feature"]
+          p_limit: number
+          p_user_id: string
+        }
+        Returns: number
+      }
+      refund_ai_quota: {
+        Args: {
+          p_feature: Database["public"]["Enums"]["ai_feature"]
+          p_user_id: string
+        }
+        Returns: undefined
+      }
       set_habit_order: { Args: { habit_ids: string[] }; Returns: undefined }
     }
     Enums: {
+      ai_feature: "insights" | "habit_draft"
       frequency_goal_period: "week" | "month" | "custom"
       habit_frequency_type: "daily" | "weekly" | "custom"
       habit_type: "positive" | "negative"
@@ -475,6 +520,7 @@ export type CompositeTypes<
 export const Constants = {
   public: {
     Enums: {
+      ai_feature: ["insights", "habit_draft"],
       frequency_goal_period: ["week", "month", "custom"],
       habit_frequency_type: ["daily", "weekly", "custom"],
       habit_type: ["positive", "negative"],

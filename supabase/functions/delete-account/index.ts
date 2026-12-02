@@ -26,6 +26,7 @@ const HABIT_TABLES = ['completions', 'streaks', 'reminders', 'habit_progress_not
 const USER_TABLES: Array<[table: string, column: string]> = [
   ['habit_progress_notifications', 'user_id'],
   ['notification_settings', 'user_id'],
+  ['ai_usage', 'user_id'],
   ['habits', 'user_id'],
   ['profiles', 'id'],
 ];

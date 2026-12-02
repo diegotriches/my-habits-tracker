@@ -1,7 +1,9 @@
 // app/stats/index.tsx
+import { AiInsightsCard } from '@/components/stats/AiInsightsCard';
 import { HeatmapLegend, YearHeatmapGrid } from '@/components/stats/YearHeatmapGrid';
 import { Icon } from '@/components/ui/Icon';
 import { useTheme } from '@/contexts/ThemeContext';
+import { useAiInsights } from '@/hooks/useAiInsights';
 import { useCurrentDay } from '@/hooks/useCurrentDay';
 import { useYearStats } from '@/hooks/useYearStats';
 import { capitalizeFirst } from '@/utils/text';
@@ -36,6 +38,7 @@ export default function StatsScreen() {
   const [selectedDay, setSelectedDay] = useState<HeatmapDay | null>(null);
 
   const { habits, completions, loading, error, refresh } = useYearStats(year);
+  const aiInsights = useAiInsights();
 
   // Hábito filtrado que não existe mais (ex.: excluído) volta para "Todos".
   const filteredHabit = habits.find((h) => h.id === habitFilter) ?? null;
@@ -223,6 +226,16 @@ export default function StatsScreen() {
               <Text style={[styles.empty, { color: colors.textSecondary }]}>
                 Crie um hábito para começar a preencher o seu ano.
               </Text>
+            )}
+
+            {/* A análise é sobre os hábitos em uso (não os arquivados). */}
+            {habits.some((h) => !h.archived_at) && (
+              <AiInsightsCard
+                saved={aiInsights.saved}
+                loading={aiInsights.loading}
+                error={aiInsights.error}
+                onGenerate={aiInsights.generate}
+              />
             )}
           </>
         )}

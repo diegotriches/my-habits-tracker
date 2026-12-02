@@ -44,7 +44,7 @@ contexts/               # ThemeContext (claro/escuro/automático), AuthContext
 types/supabase.ts       # Tipos gerados do schema do Supabase (não editar; ver CLAUDE.md)
 types/database.ts       # Aliases do app sobre os tipos gerados (Habit, Completion, ...)
 supabase/migrations/    # Migrations SQL do banco, executadas no SQL Editor
-supabase/functions/     # Edge Functions (Deno): delete-account
+supabase/functions/     # Edge Functions (Deno): delete-account, ai-assistant
 plugins/                # Config plugin do Expo para o módulo nativo de alarmes
   withExactAlarm.js
   java/                 # AlarmReceiver, AlarmStorage, BootReceiver, ExactAlarmModule/Package, PendingCompletionStorage
@@ -229,6 +229,30 @@ O ícone de gráfico no cabeçalho da home abre `app/stats`: o ano em 12 mini-ca
 - As regras ficam em `computeYearHeatmap` (`utils/yearHeatmap.ts`, com testes): o hábito conta a partir do dia em que foi criado e até a véspera do arquivamento, todo dia nos diários; meta semanal ("3x por semana", ou dias específicos — ver "Frequência dos hábitos") conta só nos dias feitos, já que pode ser feita em qualquer dia; meta numérica só conta como feita ao atingir o valor. Hábitos excluídos ficam de fora.
 - `useYearStats` busca o ano com `fetchAllRows`, guarda no cache offline (`year:<ano>`) e aplica por cima as marcações ainda na fila de saída.
 
+### Funções de IA
+
+Duas funções usam o Claude (Anthropic), sempre sob demanda:
+
+- **Análise com IA** (card no fim de `app/stats`): observações e sugestões sobre as últimas 8 semanas dos hábitos em uso. A última análise fica guardada no aparelho (cache offline, `ai_insights`) e aparece ao abrir a tela.
+- **Descrever com IA** (no topo do formulário de criação): o usuário escreve o hábito com as próprias palavras ("ler 10 páginas toda noite, lembrete às 22h") e a IA preenche nome, tipo, frequência, meta numérica e lembretes. Nada é salvo antes de ele revisar e tocar em Salvar.
+
+Como funciona:
+
+- **A chave da Anthropic nunca vai para o app.** As chamadas passam pela Edge Function `supabase/functions/ai-assistant`, que guarda a chave no segredo `ANTHROPIC_API_KEY`, identifica o usuário pelo token da sessão e responde com JSON validado por schema (saídas estruturadas). Modelo: `claude-opus-5-5`, com o fallback do servidor ligado (se o modelo recusar um pedido por engano, outro modelo responde na mesma chamada).
+- **Cota diária por usuário**: 5 análises e 20 preenchimentos por dia (fuso de São Paulo), na tabela `ai_usage` (migration `20261202120000_ai_usage.sql`). Só a função escreve nela (as funções SQL `consume_ai_quota` / `refund_ai_quota` só aceitam a chave de serviço); falha da IA devolve a vez. Os limites ficam em `DAILY_LIMITS`, na função.
+- **A IA não recebe o histórico bruto**: `buildInsightsPayload` (`utils/aiInsights.ts`, com testes) resume cada hábito por semana com as regras do app (meta semanal, meta numérica só conta ao atingir o valor, semana de domingo a sábado), e a IA só interpreta. Vão só nomes, tipos, frequências e números: nada de e-mail, nome do usuário ou ids.
+- **O que volta é validado no app**: `parseInsightsResult` (mesmo arquivo) descarta itens malformados, e `normalizeHabitDraft` (`utils/aiHabitDraft.ts`, com testes) põe o rascunho dentro das regras do formulário (limites de tamanho, unidades conhecidas, horários válidos, até 5 lembretes). Os erros da função (`quota_exceeded`, `refused`, ...) viram mensagens em `utils/aiErrors.ts`.
+- Exige conexão (`ensureOnline()` antes de chamar). A tela de Dados e Privacidade e os próprios cards avisam que os dados vão para a Anthropic.
+
+Configuração (uma vez): crie uma chave em platform.claude.com, cadastre-a no Supabase e suba a função:
+
+```bash
+npx supabase secrets set ANTHROPIC_API_KEY=<chave> --project-ref <ref>
+npx supabase functions deploy ai-assistant --project-ref <ref> --use-api
+```
+
+Sem o segredo, a função responde `not_configured` e o app avisa que a IA não está configurada.
+
 ### Arquivar hábitos
 
 No menu ⋯ dos detalhes, **Arquivar** tira o hábito da home e para os lembretes sem apagar nada; **Perfil → Hábitos arquivados** lista os arquivados, que abrem os detalhes (histórico completo, marcações permitidas) e podem ser restaurados. É diferente de **Excluir**, que desativa o hábito (`is_active = false`) e não tem volta pelo app.
@@ -251,7 +275,7 @@ Em Dados e Privacidade (`DataTransferCard`, `services/dataTransferService.ts`):
 
 A exclusão roda na Edge Function `supabase/functions/delete-account` — remover o usuário do Supabase Auth exige a chave de serviço, que não pode ir para o app. Ela identifica o usuário pelo token da sessão, apaga os dados de todas as tabelas, o avatar (`avatars/<id>/`) e, por último, o usuário do Auth (se algo falhar no meio, dá para tentar de novo). Só depois que ela confirma, o app (`services/accountDeletionService.ts`) cancela os alarmes do aparelho, limpa o AsyncStorage e descarta a sessão.
 
-Ao criar uma tabela nova com dados do usuário, inclua-a na função. Deploy (fica fora do `tsc` do app, que não entende os imports do Deno):
+Ao criar uma tabela nova com dados do usuário, inclua-a na função (a `ai_usage` já está). Deploy (fica fora do `tsc` do app, que não entende os imports do Deno):
 
 ```bash
 npx supabase functions deploy delete-account --project-ref <ref> --use-api

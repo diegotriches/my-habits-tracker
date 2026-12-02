@@ -11,6 +11,7 @@ import {
   View,
 } from 'react-native';
 import DateTimePicker from '@react-native-community/datetimepicker';
+import { AiHabitDraftInput } from '@/components/habits/AiHabitDraftInput';
 import { FrequencySelector } from '@/components/habits/FrequencySelector';
 import { TargetInput } from '@/components/habits/TargetInput';
 import { ProgressNotificationSettings } from '@/components/habits/ProgressNotificationSettings';
@@ -22,6 +23,7 @@ import { Icon } from '@/components/ui/Icon';
 import { LoadingOverlay } from '@/components/ui/LoadingOverlay';
 import { SuccessToast } from '@/components/ui/SuccessToast';
 import { MAX_NAME_LENGTH, MAX_DESCRIPTION_LENGTH } from '@/constants/HabitForm';
+import { useAiHabitDraft } from '@/hooks/useAiHabitDraft';
 import { MAX_REMINDERS, useCreateHabitForm } from '@/hooks/useCreateHabitForm';
 import { hapticFeedback } from '@/utils/haptics';
 import { useTheme } from '../../contexts/ThemeContext';
@@ -90,6 +92,7 @@ export default function CreateHabitScreen() {
     getTargetSummary,
     getRemindersSummary,
     getAllUnits,
+    applyDraft,
     handleSubmit,
     handleCancel,
     showCancelConfirm,
@@ -101,6 +104,7 @@ export default function CreateHabitScreen() {
     setShowErrorToast,
     errorMessage,
   } = useCreateHabitForm();
+  const aiDraft = useAiHabitDraft(applyDraft);
 
   return (
     <KeyboardAvoidingView
@@ -147,6 +151,15 @@ export default function CreateHabitScreen() {
           keyboardShouldPersistTaps="handled"
           keyboardDismissMode="none"
         >
+          {/* DESCREVER COM IA */}
+          <AiHabitDraftInput
+            text={aiDraft.text}
+            onChangeText={aiDraft.changeText}
+            loading={aiDraft.loading}
+            message={aiDraft.message}
+            onSubmit={aiDraft.submit}
+          />
+
           {/* TIPO DE HÁBITO */}
           <View style={styles.section}>
             <Text style={styles.sectionTitle}>Tipo de Hábito</Text>

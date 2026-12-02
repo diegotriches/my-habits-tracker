@@ -19,6 +19,7 @@ import {
 } from '@/constants/HabitForm';
 import { ProgressNotificationConfig } from '@/components/habits/ProgressNotificationSettings';
 import { hapticFeedback } from '@/utils/haptics';
+import type { HabitFormDraft } from '@/utils/aiHabitDraft';
 import { errorMessageFor } from '@/utils/networkErrors';
 import { ensureOnline } from '@/services/network';
 import { maybePromptAfterFirstReminder } from '@/services/reminderReliabilityService';
@@ -544,6 +545,34 @@ export function useCreateHabitForm() {
 
   const getAllUnits = useCallback(() => getAllTargetUnits(), []);
 
+  /**
+   * Preenche o formulário com o rascunho da IA ("Descrever com IA"). Substitui
+   * o que estava preenchido; nada é salvo até o usuário tocar em Salvar.
+   */
+  const applyDraft = useCallback((draft: HabitFormDraft) => {
+    setName(draft.name);
+    setDescription(draft.description);
+    setHabitType(draft.type);
+    setFrequencyType(draft.frequencyType);
+    setFrequencyDays(draft.frequencyDays);
+    setHasFrequencyGoal(draft.frequencyGoal !== null);
+    setFrequencyGoalValue(draft.frequencyGoal?.value ?? 0);
+    setFrequencyGoalPeriod(draft.frequencyGoal?.period ?? 'week');
+    setFrequencyGoalCustomDays(0);
+    setHasTarget(draft.target !== null);
+    setTargetValue(draft.target?.value ?? '');
+    setTargetUnit(draft.target?.unit ?? '');
+    setShowTargetInline(draft.target !== null);
+    setReminders(
+      draft.reminders.map((time) => {
+        const [hours, minutes] = time.split(':').map(Number);
+        const t = new Date();
+        t.setHours(hours, minutes, 0, 0);
+        return { id: `ai-${time}`, time: t };
+      })
+    );
+  }, []);
+
   return {
     loading,
     name,
@@ -599,6 +628,7 @@ export function useCreateHabitForm() {
     getTargetSummary,
     getRemindersSummary,
     getAllUnits,
+    applyDraft,
     handleSubmit,
     handleCancel,
     showCancelConfirm,
