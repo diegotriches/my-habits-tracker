@@ -40,8 +40,11 @@ export interface ScheduleReminderOptions {
    * lembrete de hoje que está prestes a disparar.
    */
   minLeadMs?: number;
-  /** Hábito já concluído hoje: a ocorrência de hoje é pulada (fica para a próxima semana). */
-  skipToday?: boolean;
+  /**
+   * Ocorrências antes desta data são puladas (ficam para a semana seguinte):
+   * hábito feito hoje ou com a meta semanal batida (`reminderSkipUntil`).
+   */
+  skipUntil?: Date | null;
 }
 
 class ExactAlarmService {
@@ -58,19 +61,19 @@ class ExactAlarmService {
       sound = 'default',
       hasTarget = false,
       minLeadMs = 2 * 60 * 1000,
-      skipToday = false,
+      skipUntil = null,
     }: ScheduleReminderOptions = {}
   ): Promise<string[]> {
     if (Platform.OS !== 'android') return [];
 
     const alarmIds: string[] = [];
 
-    console.log('Agendando lembretes semanais:', { habitName, time, daysOfWeek, skipToday });
+    console.log('Agendando lembretes semanais:', { habitName, time, daysOfWeek, skipUntil });
 
     for (const dayOfWeek of daysOfWeek) {
       const nextOccurrence = nextWeeklyOccurrence(dayOfWeek, time, new Date(), {
         minLeadMs,
-        skipToday,
+        skipUntil,
       });
       // O reminderId entra no id para que vários lembretes do mesmo hábito
       // não compartilhem o mesmo PendingIntent (um sobrescreveria o outro).

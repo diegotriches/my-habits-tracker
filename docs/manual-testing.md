@@ -1,6 +1,6 @@
 # Roteiro de testes manuais pendentes
 
-Testes que ainda precisam ser feitos no aparelho (não há testes automatizados de interface, notificações nem código nativo). As seções 1–20 são das correções de 11–12/11/2026; as 21–29, das mudanças de 19 a 27/11/2026, e precisam da build de produção de 27/11 (as seções 27 e 28 são nativas; as outras chegam por `eas update`, mas só a essa build); a 30, das funções de IA (02/12/2026); a 31, da correção da fila de marcações, e a 32, da refatoração dos formulários de hábito (ambas de 02/12/2026); a 33, da atualização para a SDK 58, que exige build nova. Marque cada item ao concluir e remova a seção quando estiver toda validada.
+Testes que ainda precisam ser feitos no aparelho (não há testes automatizados de interface, notificações nem código nativo). As seções 1–20 são das correções de 11–12/11/2026; as 21–29, das mudanças de 19 a 27/11/2026, e precisam da build de produção de 27/11 (as seções 27 e 28 são nativas; as outras chegam por `eas update`, mas só a essa build); a 30, das funções de IA (02/12/2026); a 31, da correção da fila de marcações, e a 32, da refatoração dos formulários de hábito (ambas de 02/12/2026); a 33, da atualização para a SDK 58, que exige build nova, e a 34, dos lembretes pulados com a meta semanal batida (que só chega a essa build). Marque cada item ao concluir e remova a seção quando estiver toda validada.
 
 Já validado no Galaxy S23 nessa época: alarmes (desativar/editar/excluir lembrete, vários lembretes por hábito, frequência, "Adiar"), ressincronização ao reinstalar/offline/lembrete iminente, ícone, toque na notificação, "Feito" com o app fechado e aberto, "Registrar", sons Sino e Gota d'água, horário sem deriva, reboot e nome atualizado após editar.
 
@@ -412,3 +412,17 @@ Expo SDK 54 → 58 (React Native 0.81 → 0.88). Mudança nativa: só vale numa 
 - [ ] Estatísticas e heatmap do ano; Análise com IA
 - [ ] Tema claro/escuro
 - [ ] Atualização OTA: depois de instalada a build nova, publique um `eas update` (com `--environment`) e confira que ela chega
+
+## 34. Lembretes param quando a meta semanal é batida
+
+Hábito com meta semanal (ex.: "3x por semana", ou dias específicos) não é mais lembrado no resto da semana (domingo a sábado) depois que a meta é batida. Só JS, mas depende da build da SDK 58 (seção 33). Para testar sem esperar dias, use lembretes com horário próximo e marque dias anteriores da semana pela home.
+
+- [ ] Hábito "2x por semana" com lembrete todos os dias, daqui a 2 minutos: marque ontem e anteontem (dias desta semana) na home; o lembrete de hoje **não** toca
+- [ ] Desmarque um desses dias: o lembrete de hoje volta a tocar (crie outro horário próximo se o primeiro já passou)
+- [ ] Dias específicos (ex.: hoje e amanhã): marque um dia anterior desta semana e hoje; o lembrete de amanhã não toca (confira amanhã, ou com o app de depuração de alarmes)
+- [ ] Meta batida e sem abrir o app até domingo: no domingo, o lembrete volta a tocar normalmente
+- [ ] Hábito diário: marcar hoje continua pulando só hoje (amanhã toca)
+- [ ] Notificações de progresso de um hábito com meta semanal batida também param até domingo
+- [ ] Offline: marque o dia que bate a meta sem rede; o lembrete do dia seguinte não toca
+- [ ] Fechar e abrir o app depois de bater a meta (ressincronização): os lembretes continuam pulados até domingo
+- [ ] Limitação conhecida: com o app fechado, "Feito" pela notificação no dia que bate a meta pula só o dia; os outros dias da semana passam a ser pulados ao abrir o app

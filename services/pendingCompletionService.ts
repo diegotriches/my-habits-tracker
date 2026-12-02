@@ -1,6 +1,6 @@
 // services/pendingCompletionService.ts
 import { DeviceEventEmitter } from 'react-native';
-import { endOfDay, isSameDay, startOfDay } from 'date-fns';
+import { endOfDay, startOfDay } from 'date-fns';
 import { supabase } from './supabase';
 import { exactAlarmService } from './exactAlarmService';
 import { streakService } from './streakService';
@@ -8,6 +8,7 @@ import { completionOutbox } from './completionOutbox';
 import { todayReminderService } from './todayReminderService';
 import { CompletionInsert, Habit } from '@/types/database';
 import { notificationCompletionTime } from '@/utils/completionOps';
+import { localDayKey } from '@/utils/reminderSchedule';
 
 /** Emitido quando conclusões vindas da notificação foram gravadas no banco. */
 export const COMPLETIONS_SYNCED_EVENT = 'HabitCompletionsSynced';
@@ -104,7 +105,8 @@ async function drainNativeQueue(): Promise<void> {
 
     const processed: string[] = [];
     const changedHabits = new Set<string>();
-    const doneToday = new Set<string>();
+    // Dias marcados pelo "Feito" (hábito → dias yyyy-MM-dd).
+    const doneDays: { habitId: string; day: string }[] = [];
 
     for (const item of pending) {
       // Dia do lembrete, não do toque (notificação de ontem tocada hoje marca ontem).
@@ -116,17 +118,19 @@ async function drainNativeQueue(): Promise<void> {
       if (result === 'retry') continue;
       processed.push(item.id);
       if (result === 'completed') changedHabits.add(item.habitId);
-      if (isSameDay(completedAt, new Date())) doneToday.add(item.habitId);
+      doneDays.push({ habitId: item.habitId, day: localDayKey(completedAt) });
     }
 
-    // "Feito" de hoje: os outros lembretes do hábito hoje não tocam mais.
-    if (doneToday.size > 0) {
+    // "Feito": os outros lembretes do hábito hoje não tocam mais, nem os do
+    // resto da semana se a meta semanal foi batida (dias de outras semanas
+    // são ignorados pelo plano).
+    if (doneDays.length > 0) {
       const {
         data: { session },
       } = await supabase.auth.getSession();
       if (session) {
-        for (const habitId of doneToday) {
-          await todayReminderService.markDoneToday(session.user.id, habitId);
+        for (const { habitId, day } of doneDays) {
+          await todayReminderService.markDone(session.user.id, habitId, day);
         }
       }
     }

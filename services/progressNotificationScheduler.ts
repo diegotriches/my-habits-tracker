@@ -2,7 +2,7 @@
 import * as Notifications from 'expo-notifications';
 import { supabase } from './supabase';
 import { progressCheckerService } from './progressChecker';
-import { endOfDay, startOfDay } from 'date-fns';
+import { addDays, endOfDay, startOfDay } from 'date-fns';
 import { Habit, ProgressNotification, NotificationPeriod } from '@/types/database';
 import { countsAsDone, ProgressPeriodTime, progressWindowDates } from '@/utils/reminderSchedule';
 
@@ -41,7 +41,9 @@ class ProgressNotificationSchedulerService {
 
   /**
    * Busca a configuração e o hábito e reagenda. `doneToday` omitido: consulta
-   * a conclusão de hoje no banco (sem conexão, considera não feito).
+   * a conclusão de hoje no banco (sem conexão, considera não feito). A meta
+   * semanal batida fica para a ressincronização (`syncCurrentUser`), que deve
+   * ser chamada depois de mudar as configurações.
    */
   async scheduleProgressNotifications(
     habitId: string,
@@ -72,7 +74,7 @@ class ProgressNotificationSchedulerService {
       }
 
       const done = doneToday ?? (await this.fetchDoneToday(habit));
-      await this.scheduleWindow(habit, config, done);
+      await this.scheduleWindow(habit, config, done ? startOfDay(addDays(new Date(), 1)) : null);
       return true;
     } catch (error) {
       console.error('Erro ao agendar notificacoes de progresso:', error);
@@ -82,12 +84,13 @@ class ProgressNotificationSchedulerService {
 
   /**
    * Reagenda a janela a partir de dados já carregados (sem banco) — usado pela
-   * ressincronização e ao marcar/desmarcar hoje, inclusive offline.
+   * ressincronização e ao marcar/desmarcar, inclusive offline. Nada antes de
+   * `skipUntil` (ver `reminderSkipUntil`).
    */
   async scheduleWindow(
     habit: Pick<Habit, 'id' | 'name' | 'is_active' | 'archived_at'>,
     config: ProgressPeriodsConfig,
-    doneToday: boolean
+    skipUntil: Date | null
   ): Promise<number> {
     await this.cancelProgressNotifications(habit.id);
     // Arquivado/excluído/desligado não recebe notificações.
@@ -98,7 +101,7 @@ class ProgressNotificationSchedulerService {
     for (const { period, date } of progressWindowDates(
       periods,
       new Date(),
-      doneToday,
+      skipUntil,
       PROGRESS_WINDOW_DAYS
     )) {
       try {

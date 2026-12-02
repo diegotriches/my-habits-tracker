@@ -17,7 +17,7 @@ jobs:
 
       - uses: actions/setup-node@v4
         with:
-          node-version: 22 # Expo SDK 54 exige Node >= 20.19
+          node-version: 22 # Expo SDK 58 exige Node 22.13+ ou 24.3+ (a 22 pega a última 22.x)
           cache: npm
 
       - run: npm ci

@@ -6,8 +6,9 @@ import { exactAlarmService } from './exactAlarmService';
 import { notificationService } from './notificationService';
 import { Habit, ProgressNotification, Reminder, ReminderUpdate } from '@/types/database';
 import { findOrphanNotificationIds } from '@/utils/orphanNotifications';
-import { habitsDoneToday } from '@/utils/reminderSchedule';
-import { endOfDay, startOfDay } from 'date-fns';
+import { doneDaysThisWeek, reminderSkipUntil, weekStartKey } from '@/utils/reminderSchedule';
+import { getWeeklyTarget } from '@/utils/habitHelpers';
+import { endOfDay, startOfWeek } from 'date-fns';
 import { applyPendingOps, completionOutbox } from './completionOutbox';
 import { progressNotificationScheduler } from './progressNotificationScheduler';
 import { PlanHabit, todayReminderService } from './todayReminderService';
@@ -114,15 +115,15 @@ async function cancelOrphanNotifications(
 }
 
 /**
- * Hábitos concluídos hoje: o que está no banco mais as marcações ainda na
- * fila de saída (feitas offline). Sem conseguir ler, ninguém é pulado — o
- * pior caso é um lembrete a mais, nunca um a menos.
+ * Dias feitos nesta semana, por hábito: o que está no banco mais as
+ * marcações ainda na fila de saída (feitas offline). Sem conseguir ler,
+ * ninguém é pulado — o pior caso é um lembrete a mais, nunca um a menos.
  */
-async function fetchDoneToday(
+async function fetchDoneThisWeek(
   userId: string,
   habits: Pick<Habit, 'id' | 'has_target' | 'target_value'>[]
-): Promise<Set<string>> {
-  if (habits.length === 0) return new Set();
+): Promise<Map<string, string[]>> {
+  if (habits.length === 0) return new Map();
   const now = new Date();
   try {
     const { data, error } = await supabase
@@ -132,14 +133,14 @@ async function fetchDoneToday(
         'habit_id',
         habits.map((h) => h.id)
       )
-      .gte('completed_at', startOfDay(now).toISOString())
+      .gte('completed_at', startOfWeek(now, { weekStartsOn: 0 }).toISOString())
       .lte('completed_at', endOfDay(now).toISOString());
     if (error) throw error;
     const withPending = applyPendingOps(data ?? [], await completionOutbox.getPendingOps(userId));
-    return habitsDoneToday(habits, withPending, now);
+    return doneDaysThisWeek(habits, withPending, now);
   } catch (error) {
-    console.warn('Erro ao ler as conclusões de hoje:', error);
-    return new Set();
+    console.warn('Erro ao ler as conclusões da semana:', error);
+    return new Map();
   }
 }
 
@@ -168,7 +169,9 @@ async function runSync(userId: string): Promise<boolean> {
 
     const { data: habitsData, error: habitsError } = await supabase
       .from('habits')
-      .select('id, name, has_target, target_value, is_active, archived_at')
+      .select(
+        'id, name, has_target, target_value, is_active, archived_at, frequency_type, frequency_days, frequency_goal_value, frequency_goal_period, frequency_goal_custom_days'
+      )
       .eq('user_id', userId)
       .eq('is_active', true)
       // Arquivado não toca; ao restaurar, esta mesma sincronização o reagenda.
@@ -185,17 +188,30 @@ async function runSync(userId: string): Promise<boolean> {
     // backup do Android ao reinstalar).
     await cancelOrphanNotifications(scheduledNotifications, new Set(habitsById.keys()));
 
-    // Hábitos já concluídos hoje não são lembrados de novo hoje.
-    const doneToday = await fetchDoneToday(userId, habits);
+    // Hábitos já concluídos hoje não são lembrados de novo hoje, nem os com
+    // a meta semanal batida no resto da semana.
+    const now = new Date();
+    const doneDays = await fetchDoneThisWeek(userId, habits);
+    const weeklyTargets = new Map(habits.map((h) => [h.id, getWeeklyTarget(h)]));
+    const skipUntil = new Map(
+      habits.map((h) => [
+        h.id,
+        reminderSkipUntil(weeklyTargets.get(h.id) ?? null, doneDays.get(h.id) ?? [], now),
+      ])
+    );
 
     // Notificações de progresso: renova a janela dos próximos dias (todas as
-    // plataformas), sem as de hoje para quem já atingiu a meta.
+    // plataformas), sem os dias que devem ser pulados.
     const progressConfigs = await fetchProgressConfigs(habits.map((h) => h.id));
     for (const habit of habits) {
       const config = progressConfigs.get(habit.id);
       // Também com as notificações desligadas: scheduleWindow cancela restos.
       if (config) {
-        await progressNotificationScheduler.scheduleWindow(habit, config, doneToday.has(habit.id));
+        await progressNotificationScheduler.scheduleWindow(
+          habit,
+          config,
+          skipUntil.get(habit.id) ?? null
+        );
       }
     }
 
@@ -221,9 +237,12 @@ async function runSync(userId: string): Promise<boolean> {
       has_target: h.has_target,
       target_value: h.target_value,
       progress: progressConfigs.get(h.id) ?? null,
+      weeklyTarget: weeklyTargets.get(h.id) ?? null,
+      doneDays: doneDays.get(h.id) ?? [],
     }));
     await todayReminderService.savePlan({
       userId,
+      weekStart: weekStartKey(now),
       habits: planHabits,
       reminders: reminders.map((r) => ({
         id: r.id,
@@ -258,7 +277,7 @@ async function runSync(userId: string): Promise<boolean> {
             sound: reminder.sound ?? 'default',
             hasTarget: habit.has_target,
             minLeadMs: 0,
-            skipToday: doneToday.has(reminder.habit_id),
+            skipUntil: skipUntil.get(reminder.habit_id) ?? null,
           }
         );
         scheduled += alarmIds.length;
