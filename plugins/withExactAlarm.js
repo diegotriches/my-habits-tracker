@@ -3,12 +3,13 @@ const {
   withAppBuildGradle,
   withMainApplication,
   withAndroidManifest,
-} = require('@expo/config-plugins');
+} = require('expo/config-plugins');
 const fs = require('fs');
 const path = require('path');
 
 const PACKAGE_NAME = 'com.dtriches.myhabitstracker';
 const PACKAGE_PATH = 'app/src/main/java/com/dtriches/myhabitstracker';
+const LOCAL_BROADCAST_DEP = 'androidx.localbroadcastmanager:localbroadcastmanager';
 
 function withJavaFiles(config) {
   return withAppBuildGradle(config, (mod) => {
@@ -38,6 +39,17 @@ function withJavaFiles(config) {
       }
       fs.copyFileSync(src, dest);
       console.log(`[withExactAlarm] Copiado: ${file}`);
+    }
+
+    // O "Feito" avisa o JS por LocalBroadcastManager. A biblioteca chegava só
+    // como dependência de outras, e isso pode mudar numa atualização do SDK:
+    // declara aqui para a build não depender disso.
+    if (!mod.modResults.contents.includes(LOCAL_BROADCAST_DEP)) {
+      mod.modResults.contents = mod.modResults.contents.replace(
+        /^dependencies\s*\{/m,
+        (open) => `${open}\n    implementation("${LOCAL_BROADCAST_DEP}:1.1.0")`
+      );
+      console.log('[withExactAlarm] Dependência do LocalBroadcastManager adicionada');
     }
 
     return mod;

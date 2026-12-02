@@ -1,6 +1,6 @@
 # Roteiro de testes manuais pendentes
 
-Testes que ainda precisam ser feitos no aparelho (não há testes automatizados de interface, notificações nem código nativo). As seções 1–20 são das correções de 11–12/11/2026; as 21–29, das mudanças de 19 a 27/11/2026, e precisam da build de produção de 27/11 (as seções 27 e 28 são nativas; as outras chegam por `eas update`, mas só a essa build); a 30, das funções de IA (02/12/2026); a 31, da correção da fila de marcações, e a 32, da refatoração dos formulários de hábito (ambas de 02/12/2026). Marque cada item ao concluir e remova a seção quando estiver toda validada.
+Testes que ainda precisam ser feitos no aparelho (não há testes automatizados de interface, notificações nem código nativo). As seções 1–20 são das correções de 11–12/11/2026; as 21–29, das mudanças de 19 a 27/11/2026, e precisam da build de produção de 27/11 (as seções 27 e 28 são nativas; as outras chegam por `eas update`, mas só a essa build); a 30, das funções de IA (02/12/2026); a 31, da correção da fila de marcações, e a 32, da refatoração dos formulários de hábito (ambas de 02/12/2026); a 33, da atualização para a SDK 58, que exige build nova. Marque cada item ao concluir e remova a seção quando estiver toda validada.
 
 Já validado no Galaxy S23 nessa época: alarmes (desativar/editar/excluir lembrete, vários lembretes por hábito, frequência, "Adiar"), ressincronização ao reinstalar/offline/lembrete iminente, ícone, toque na notificação, "Feito" com o app fechado e aberto, "Registrar", sons Sino e Gota d'água, horário sem deriva, reboot e nome atualizado após editar.
 
@@ -375,3 +375,40 @@ Refatoração (02/12/2026): os dois formulários passaram a usar o mesmo estado 
 - [ ] Desligar a meta numérica e salvar: o hábito volta a ter "Feito" (não "Registrar") na notificação
 - [ ] Trocar de meta de frequência para todos os dias e salvar: a meta some dos detalhes
 - [ ] Apagar a descrição e salvar: a descrição some
+
+## 33. Atualização para o Expo SDK 58
+
+Expo SDK 54 → 58 (React Native 0.81 → 0.88). Mudança nativa: só vale numa build nova, e nenhum `eas update` feito depois dela chega às builds antigas (nem o contrário). O R8 passou a minificar o código nativo na build de release, então teste numa build de **produção** ou **preview**, não só no dev client. O app inteiro mudou por baixo: se der tempo, refaça o roteiro todo; no mínimo, o que está abaixo.
+
+**Abertura e navegação**
+
+- [ ] O app abre sem tela branca; a splash verde aparece com o ícone
+- [ ] Login com e-mail e com Google (o retorno do OAuth pelo `habittracker://auth/callback` ainda entra)
+- [ ] Barra de status e de navegação do Android sem sobrepor conteúdo (edge-to-edge) em todas as telas, inclusive modais
+- [ ] Voltar pelo gesto/botão do sistema em todas as telas
+
+**Home**
+
+- [ ] Arrastar para reordenar hábitos (Reanimated 4.7 e Gesture Handler 3): o arrasto acompanha o dedo, a ordem fica depois de soltar e depois de reabrir
+- [ ] Marcar/desmarcar, inclusive dias passados e metas numéricas; confete ao concluir o dia
+- [ ] Offline: marcar, reabrir o app sem rede, reconectar e conferir o envio
+
+**Notificações e alarmes (nativo)**
+
+- [ ] Criar lembrete para daqui a 2 minutos: a notificação chega na hora, com o som escolhido
+- [ ] "Feito" com o app fechado marca o hábito (ao abrir, aparece marcado)
+- [ ] "Registrar" (meta numérica) abre os detalhes já com o modal de progresso de hoje (agora sem o `InteractionManager`: confira que o modal aparece, e não some na animação de entrada)
+- [ ] "Adiar" reagenda
+- [ ] Reiniciar o aparelho: os lembretes continuam tocando
+- [ ] Atualizar por cima da build antiga (instalar a nova sem desinstalar): os lembretes continuam
+- [ ] Notificações de progresso (manhã/tarde/noite) chegam
+- [ ] "Lembretes confiáveis" abre as telas do sistema
+
+**Outros**
+
+- [ ] Exportar backup e CSV: o arquivo compartilhado tem conteúdo (a gravação do arquivo ficou assíncrona)
+- [ ] Importar um backup
+- [ ] Trocar o avatar (galeria)
+- [ ] Estatísticas e heatmap do ano; Análise com IA
+- [ ] Tema claro/escuro
+- [ ] Atualização OTA: depois de instalada a build nova, publique um `eas update` (com `--environment`) e confira que ela chega

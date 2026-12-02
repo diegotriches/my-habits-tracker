@@ -35,7 +35,7 @@ export function HabitProgressInput({
   const { colors } = useTheme();
   const [inputValue, setInputValue] = useState('');
   const [scaleAnim] = useState(new Animated.Value(0));
-  const inputRef = useRef<TextInput>(null);
+  const inputRef = useRef<React.ComponentRef<typeof TextInput>>(null);
   const inputValueRef = useRef(inputValue);
   inputValueRef.current = inputValue;
 

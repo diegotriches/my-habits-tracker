@@ -4,8 +4,8 @@ App de rastreamento de hábitos para Android/iOS, construído com React Native (
 
 ## Stack
 
-- **React Native** 0.81.5 + **Expo SDK 54** (managed workflow, EAS Build)
-- **Expo Router** 6 (roteamento baseado em arquivos, `typedRoutes` habilitado)
+- **React Native** 0.88 + **Expo SDK 58** (managed workflow, New Architecture, EAS Build)
+- **Expo Router** 58 (roteamento baseado em arquivos, `typedRoutes` habilitado)
 - **Supabase** — PostgreSQL + Row Level Security + Auth + Storage (avatares)
 - **TypeScript**
 - **Notificações**: `expo-notifications` para permissões/canal, mas o agendamento em si roda sobre **`AlarmManager` nativo (módulo Java custom)** — ver [Sistema de notificações](#sistema-de-notificações) abaixo
@@ -139,10 +139,10 @@ eas build --platform android --profile preview
 Para mudanças **só em JS/TSX** (sem tocar em `plugins/`, `app.json` nativo, ou dependências nativas), não é preciso gerar build novo — publique via OTA:
 
 ```bash
-eas update --branch preview --platform android --message "descrição da mudança"
+eas update --branch preview --environment preview --platform android --message "descrição da mudança"
 ```
 
-> Use sempre `--platform android` — o export da versão Web está atualmente quebrado (ver [Problemas conhecidos](#problemas-conhecidos)).
+> Use sempre `--platform android` — o export da versão Web está atualmente quebrado (ver [Problemas conhecidos](#problemas-conhecidos)). O `--environment` (variáveis do EAS daquele ambiente) é obrigatório desde a SDK 55; use o mesmo nome da branch (`preview` ou `production`).
 
 > O `runtimeVersion` usa a política **`fingerprint`**: o Expo calcula a versão a partir do código nativo, e um OTA só chega às builds com o mesmo nativo. Depois de qualquer mudança nativa, **gere e distribua a build nova antes de publicar OTAs** — eles não chegam às builds antigas (que quebrariam ao carregar um JS que importa módulos nativos que elas não têm). O `android/` local não entra no cálculo (o `@expo/fingerprint` o trata como gerado, por estar no `.gitignore`); para conferir a versão: `npx expo-updates runtimeversion:resolve --platform android`.
 
@@ -302,7 +302,7 @@ npx supabase functions deploy delete-account --project-ref <ref> --use-api
 ## Pendências conhecidas
 
 - **Validação manual no aparelho** das seções pendentes do [docs/manual-testing.md](docs/manual-testing.md) — em especial as de 19 a 29/11/2026 (seções 21–29), que dependem da build de produção de 27/11 (mudanças nativas do "Feito"): até ela estar instalada, nenhum `eas update` posterior chega ao aparelho
-- **Roteiro de melhorias** — próximas melhorias (tipar os formulários de hábito, atualizar o Expo SDK, não lembrar com a meta semanal batida, análise com IA por hábito) e as que ainda estão em decisão (monitoramento de erros, testes com Maestro, widget, disparo manual do CI): ver [docs/roadmap.md](docs/roadmap.md)
+- **Roteiro de melhorias** — próximas melhorias (não lembrar com a meta semanal batida, análise com IA por hábito) e as que ainda estão em decisão (monitoramento de erros, testes com Maestro, widget, disparo manual do CI, regras do React Compiler no lint): ver [docs/roadmap.md](docs/roadmap.md)
 
 ## Antes de publicar na Play Store
 

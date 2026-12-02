@@ -6,7 +6,6 @@
     "orientation": "portrait",
     "icon": "./assets/images/icon.png",
     "scheme": "habittracker",
-    "newArchEnabled": true,
     "runtimeVersion": {
       "policy": "fingerprint"
     },
@@ -14,11 +13,6 @@
       "enabled": true,
       "fallbackToCacheTimeout": 0,
       "url": "https://u.expo.dev/60e4b382-5295-4071-96e4-5e0d58f77a54"
-    },
-    "splash": {
-      "image": "./assets/images/splash-icon.png",
-      "resizeMode": "contain",
-      "backgroundColor": "#4CAF50"
     },
     "assetBundlePatterns": ["**/*"],
     "ios": {
@@ -42,7 +36,6 @@
         "foregroundImage": "./assets/images/adaptive-icon.png",
         "backgroundColor": "#4CAF50"
       },
-      "edgeToEdgeEnabled": true,
       "predictiveBackGestureEnabled": false,
       "permissions": [
         "NOTIFICATIONS",
@@ -93,7 +86,16 @@
       ],
       "@react-native-community/datetimepicker",
       "expo-web-browser",
-      "expo-font"
+      "expo-font",
+      "expo-sharing",
+      [
+        "expo-splash-screen",
+        {
+          "image": "./assets/images/splash-icon.png",
+          "resizeMode": "contain",
+          "backgroundColor": "#4CAF50"
+        }
+      ]
     ],
     "experiments": {
       "typedRoutes": true
@@ -105,12 +107,6 @@
       "eas": {
         "projectId": "60e4b382-5295-4071-96e4-5e0d58f77a54"
       }
-    },
-    "notification": {
-      "icon": "./assets/images/notification-icon.png",
-      "color": "#4CAF50",
-      "androidMode": "default",
-      "androidCollapsedTitle": "{{unread_count}} hábitos pendentes"
     }
   }
 }

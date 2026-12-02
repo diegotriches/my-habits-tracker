@@ -9,6 +9,20 @@ module.exports = defineConfig([
   expoConfig,
   prettierConfig,
   {
+    // Regras do React Compiler, que entraram no recomendado do
+    // eslint-plugin-react-hooks com a SDK 58. O app não usa o compilador, e
+    // elas apontam padrões usados de propósito (ex.: callback de prop guardado
+    // em ref, ver CLAUDE.md). Adotá-las é um item à parte do docs/roadmap.md.
+    // `rules-of-hooks` e `exhaustive-deps` continuam valendo.
+    rules: {
+      'react-hooks/immutability': 'off',
+      'react-hooks/refs': 'off',
+      'react-hooks/set-state-in-effect': 'off',
+      'react-hooks/purity': 'off',
+      'react-hooks/preserve-manual-memoization': 'off',
+    },
+  },
+  {
     ignores: [
       'android/**',
       'ios/**',

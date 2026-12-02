@@ -156,7 +156,7 @@ function ConfettiPiece({ x, color, rotation, delay }: Omit<ConfettiPieceData, 'i
 
 const styles = StyleSheet.create({
   container: {
-    ...StyleSheet.absoluteFillObject,
+    ...StyleSheet.absoluteFill,
     zIndex: 9999,
   },
   piece: {

@@ -143,7 +143,7 @@ async function writeAndShare(
 ) {
   const file = new File(Paths.cache, fileName);
   file.create({ overwrite: true });
-  file.write(content);
+  await file.write(content);
   if (!(await Sharing.isAvailableAsync())) {
     throw new Error('Compartilhamento de arquivos indisponível neste aparelho');
   }

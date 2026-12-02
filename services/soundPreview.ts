@@ -1,5 +1,6 @@
 // services/soundPreview.ts
 import * as Notifications from 'expo-notifications';
+import { AndroidImportance } from 'expo-notifications';
 import { Platform } from 'react-native';
 import { NotificationSound, getReminderChannelId } from './notificationService';
 
@@ -71,7 +72,7 @@ class SoundPreviewService {
     try {
       await Notifications.setNotificationChannelAsync('sound-preview', {
         name: 'Preview de Sons',
-        importance: Notifications.AndroidImportance.HIGH,
+        importance: AndroidImportance.HIGH,
         vibrationPattern: [0, 100],
         sound: 'default',
         enableVibrate: true,

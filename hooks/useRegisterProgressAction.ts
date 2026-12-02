@@ -1,5 +1,4 @@
 import { useEffect, useRef } from 'react';
-import { InteractionManager } from 'react-native';
 import { router } from 'expo-router';
 import { isSameDay } from 'date-fns';
 import { Completion, Habit } from '@/types/database';
@@ -46,10 +45,11 @@ export function useRegisterProgressAction({
     const today = new Date();
     const todayCompletion = completions.find((c) => isSameDay(new Date(c.completed_at), today));
     // No Android, um Modal aberto durante a animação de entrada da tela pode
-    // não aparecer: espera a navegação terminar. Sem cleanup que cancele a
+    // não aparecer: espera a navegação terminar (requestIdleCallback substitui
+    // o InteractionManager, removido no React Native 0.87). Sem cleanup que cancele a
     // tarefa: limpar o parâmetro muda `action` e re-executa este efeito, o que
     // cancelaria a abertura (o handledRef já impede abrir duas vezes).
-    InteractionManager.runAfterInteractions(() => {
+    requestIdleCallback(() => {
       console.log('Registrar via notificacao: abrindo modal de progresso');
       openProgressForDay(today, !!todayCompletion, todayCompletion?.value_achieved ?? 0);
       router.setParams({ action: undefined });

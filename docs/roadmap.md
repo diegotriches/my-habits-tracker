@@ -4,9 +4,8 @@ Melhorias sugeridas em 02/12/2026, depois das funções de IA. Os itens 1 (teste
 
 ## Em andamento (nesta ordem)
 
-1. **Atualizar o Expo SDK** (item 5; hoje 54): o `npm audit` aponta alertas que só saem com um SDK novo — quase todos em ferramentas de desenvolvimento; no app, só o parse de deep links do `expo-router` (`query-string`/`decode-uri-component`, negação de serviço com link malformado). Não use `npm audit fix --force`: ele troca o `expo` pela versão 52. Exige build nova e o roteiro de [manual-testing.md](manual-testing.md) completo, principalmente o módulo nativo de alarmes (`plugins/java/`).
-2. **Não lembrar quando a meta semanal já foi batida** (item 7): em hábitos com meta semanal (inclusive dias específicos), pular os lembretes do resto da semana depois que a meta for atingida. Hoje só o lembrete do dia em que o hábito foi feito é pulado (`todayReminderService`).
-3. **Análise com IA por hábito** (item 8): um resumo específico na tela de detalhes de cada hábito, além da análise geral das estatísticas. Reaproveita a Edge Function `ai-assistant` (nova `feature`, com limite próprio em `DAILY_LIMITS` e valor novo no enum `ai_feature`) e a cota diária.
+1. **Não lembrar quando a meta semanal já foi batida** (item 7): em hábitos com meta semanal (inclusive dias específicos), pular os lembretes do resto da semana depois que a meta for atingida. Hoje só o lembrete do dia em que o hábito foi feito é pulado (`todayReminderService`).
+2. **Análise com IA por hábito** (item 8): um resumo específico na tela de detalhes de cada hábito, além da análise geral das estatísticas. Reaproveita a Edge Function `ai-assistant` (nova `feature`, com limite próprio em `DAILY_LIMITS` e valor novo no enum `ai_feature`) e a cota diária.
 
 ## A decidir
 
@@ -15,10 +14,12 @@ Revisar depois dos itens acima: fazer ou descartar.
 - **Monitoramento de erros** (item 3, ex.: Sentry): registrar travamentos e erros de JS no aparelho, que hoje só vão para o `console`. Dependência nativa (build nova) e conta no serviço; os eventos não podem levar e-mail, nome nem conteúdo dos hábitos.
 - **Testes ponta a ponta com Maestro** (item 6): roteiros automáticos de login, criação de hábito e marcações, cobrindo parte do [manual-testing.md](manual-testing.md).
 - **Widget na tela inicial do Android** (item 9), para marcar sem abrir o app: já tinha ficado de fora do roteiro de 12/11/2026. É nativo (build nova, não sai por OTA) e precisaria gravar na mesma fila local do botão "Feito" (`PendingCompletionStorage`). É o item mais trabalhoso.
+- **Regras do React Compiler no lint**: a SDK 58 trouxe para o recomendado do `eslint-plugin-react-hooks` as regras do React Compiler (`refs`, `set-state-in-effect`, `immutability`, `purity`, `preserve-manual-memoization`), que acusaram 79 pontos em 25 arquivos. Ficaram desligadas no `eslint.config.js`: o app não usa o compilador, e várias acusam padrões adotados de propósito (callback de prop num ref). Adotar exige revisar cada caso e, se valer, ligar o React Compiler.
 - **Disparo manual do CI** (`workflow_dispatch` em `.github/workflows/ci.yml`): botão "Run workflow" na aba Actions, para rodar o CI quando um push não o dispara (aconteceu com o commit `0a436c7`).
 
 ## Concluídos
 
+- 02/12/2026 — Expo SDK 54 → 58 (item 5): React Native 0.88, React 19.3, TypeScript 6. O `npm audit` caiu de 25 alertas (5 altos) para 20 moderados, todos em ferramentas de desenvolvimento (Jest, `@expo/fingerprint`); o do parse de deep links saiu. Exige build nova; falta validar no aparelho (seção 33 do [manual-testing.md](manual-testing.md)).
 - 02/12/2026 — Tipar os formulários de hábito (item 4): estado comum em `hooks/useHabitFormState.ts`, regras em `utils/habitForm.ts` (com testes), `createHabit`/`updateHabit` tipados pelo schema; sem `any` nos formulários.
 - 02/12/2026 — Testes das Edge Functions (Deno) no CI.
 - 02/12/2026 — Testes dos serviços com estado no aparelho (`completionOutbox`, `habitOrderService`), que acharam e corrigiram a corrida das marcações seguidas.

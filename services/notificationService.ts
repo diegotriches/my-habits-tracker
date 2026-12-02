@@ -5,6 +5,7 @@
 // exactAlarmService) e as ações das notificações. Cancele sempre por aqui:
 // o expo-notifications sozinho não enxerga os alarmes nativos.
 import * as Notifications from 'expo-notifications';
+import { AndroidImportance } from 'expo-notifications';
 import { Platform } from 'react-native';
 import { supabase } from './supabase';
 import { exactAlarmService } from './exactAlarmService';
@@ -71,7 +72,7 @@ class NotificationService {
         for (const channel of Object.values(REMINDER_CHANNELS)) {
           await Notifications.setNotificationChannelAsync(channel.id, {
             name: channel.name,
-            importance: Notifications.AndroidImportance.MAX,
+            importance: AndroidImportance.MAX,
             vibrationPattern: [0, 250, 250, 250],
             lightColor: '#3b82f6',
             sound: channel.sound,
@@ -83,7 +84,7 @@ class NotificationService {
 
         await Notifications.setNotificationChannelAsync('habits-progress', {
           name: 'Atualizacoes de Progresso',
-          importance: Notifications.AndroidImportance.DEFAULT,
+          importance: AndroidImportance.DEFAULT,
           sound: 'default',
         });
       }

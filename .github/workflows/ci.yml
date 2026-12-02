@@ -46,8 +46,9 @@ jobs:
         with:
           deno-version: v2.x
 
-      # --node-modules-dir=none (nos scripts): sem ele, o Deno vê o package.json
-      # do app e procura os pacotes npm num node_modules que este job não tem.
+      # --no-config (nos scripts): sem ele, o Deno lê o package.json do app e
+      # tenta resolver todas as dependências dele (procura um node_modules que
+      # este job não tem, e recusa versões publicadas há menos de 24 horas).
       # --allow-env nos testes: o SDK da Anthropic lê variáveis ao ser criado.
       - name: Tipos
         run: npm run check:functions

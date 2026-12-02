@@ -99,10 +99,12 @@ export default function ArchivedHabitsScreen() {
             <RefreshControl refreshing={false} onRefresh={refresh} tintColor={colors.primary} />
           }
           ListHeaderComponent={
-            error ? <Text style={[styles.error, { color: colors.danger }]}>{error}</Text> : null
+            error ? (
+              <Text style={[styles.error, { color: colors.danger }]}>{error}</Text>
+            ) : undefined
           }
           ListEmptyComponent={
-            error ? null : (
+            error ? undefined : (
               <View style={styles.empty}>
                 <Icon name="archive" size={40} color={colors.textTertiary} />
                 <Text style={[styles.emptyTitle, { color: colors.textPrimary }]}>

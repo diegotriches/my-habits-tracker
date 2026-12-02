@@ -35,7 +35,7 @@ export function TargetInput({
   const [showUnitPicker, setShowUnitPicker] = useState(false);
   const [customUnit, setCustomUnit] = useState('');
   // Ref para evitar re-render durante digitação
-  const inputRef = useRef<TextInput>(null);
+  const inputRef = useRef<React.ComponentRef<typeof TextInput>>(null);
 
   const popularUnits = ['litros', 'km', 'minutos', 'horas', 'páginas', 'vezes'];
   const otherUnits = availableUnits.filter((u) => !popularUnits.includes(u));
