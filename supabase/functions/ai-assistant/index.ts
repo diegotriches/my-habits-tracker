@@ -1,6 +1,6 @@
 // supabase/functions/ai-assistant/index.ts
 //
-// Funções de IA do app, com o Claude (Anthropic):
+// Funções de IA do app:
 //
 // - feature 'insights': recebe o resumo das últimas semanas dos hábitos
 //   (montado no app por `utils/aiInsights.ts`) e devolve observações.
@@ -8,22 +8,22 @@
 //   devolve os campos do formulário de criação (normalizados no app por
 //   `utils/aiHabitDraft.ts`; o usuário revisa antes de salvar).
 //
-// A chave da Anthropic fica só aqui, no segredo ANTHROPIC_API_KEY do
-// Supabase — dentro do app, qualquer um a extrairia do APK. Cada pedido
-// consome a cota diária do usuário (tabela ai_usage, migration
-// 20261202120000_ai_usage.sql); falha da IA devolve a vez.
+// O provedor (Google Gemini — padrão —, Anthropic Claude ou OpenAI) e as
+// chaves ficam só aqui, nos segredos da função (ver providers.ts) — dentro
+// do app, qualquer um extrairia a chave do APK. Cada pedido consome a cota
+// diária do usuário (tabela ai_usage, migration 20261202120000_ai_usage.sql);
+// falha da IA devolve a vez.
 //
-// Respostas de erro: { error, code }, com code em
-// quota_exceeded | refused | invalid_input | ai_unavailable | not_configured
-// (o app traduz em utils/aiErrors.ts).
+// Resposta: { result, remaining, provider }. Erros: { error, code }, com code
+// em quota_exceeded | refused | invalid_input | ai_unavailable |
+// not_configured (o app traduz em utils/aiErrors.ts).
 //
-// Segredo:  npx supabase secrets set ANTHROPIC_API_KEY=<chave> --project-ref <ref>
-// Deploy:   npx supabase functions deploy ai-assistant --project-ref <ref> --use-api
+// Segredos:  npx supabase secrets set GEMINI_API_KEY=<chave> --project-ref <ref>
+//            (opcional) AI_PROVIDER=claude|openai, com ANTHROPIC_API_KEY ou OPENAI_API_KEY
+// Deploy:    npx supabase functions deploy ai-assistant --project-ref <ref> --use-api
 
 import { createClient } from 'jsr:@supabase/supabase-js@2';
-import Anthropic from 'npm:@anthropic-ai/sdk@1.16.0';
-
-const MODEL = 'claude-opus-5-5';
+import { providerFromEnv } from './providers.ts';
 
 /** Pedidos por usuário e dia (fuso de São Paulo). */
 const DAILY_LIMITS = { insights: 5, habit_draft: 20 } as const;
@@ -140,6 +140,7 @@ function draftSchema(units: string[]) {
 
 type Job = {
   feature: Feature;
+  schemaName: string;
   system: string;
   userContent: string;
   schema: Record<string, unknown>;
@@ -159,6 +160,7 @@ function parseRequest(body: unknown): Job | null {
     if (serialized.length > MAX_PAYLOAD_CHARS) return null;
     return {
       feature: 'insights',
+      schemaName: 'insights',
       system: INSIGHTS_SYSTEM,
       userContent: serialized,
       schema: INSIGHTS_SCHEMA,
@@ -177,6 +179,7 @@ function parseRequest(body: unknown): Job | null {
     if (!validUnits) return null;
     return {
       feature: 'habit_draft',
+      schemaName: 'habit_draft',
       system: DRAFT_SYSTEM,
       userContent: `Unidades permitidas: ${units.join(', ')}\n\nDescrição do hábito:\n${text}`,
       schema: draftSchema(units as string[]),
@@ -189,14 +192,11 @@ function parseRequest(body: unknown): Job | null {
 
 // ---------------------------------------------------------------------------
 
-// Um minuto por tentativa, uma nova tentativa: cabe no limite de tempo da
-// Edge Function.
-const apiKey = Deno.env.get('ANTHROPIC_API_KEY');
-const anthropic = apiKey ? new Anthropic({ apiKey, timeout: 60_000, maxRetries: 1 }) : null;
+const provider = providerFromEnv(Deno.env);
 
 Deno.serve(async (req) => {
   if (req.method !== 'POST') return fail('invalid_input', 'Método não permitido', 405);
-  if (!anthropic) return fail('not_configured', 'ANTHROPIC_API_KEY não configurada', 500);
+  if (!provider) return fail('not_configured', 'Provedor de IA não configurado', 500);
 
   const authHeader = req.headers.get('Authorization');
   if (!authHeader) return json({ error: 'Não autenticado' }, 401);
@@ -246,38 +246,28 @@ Deno.serve(async (req) => {
     if (error) console.error('Erro ao devolver cota de IA', user.id, error);
   };
 
-  try {
-    const response = await anthropic.beta.messages.create({
-      model: MODEL,
-      max_tokens: 16000,
-      // Se o modelo recusar por engano, o próprio servidor tenta o modelo
-      // reserva recomendado, na mesma chamada.
-      betas: ['server-side-fallback-2026-07-01'],
-      fallbacks: 'default',
-      system: job.system,
-      output_config: {
-        effort: job.effort,
-        format: { type: 'json_schema', schema: job.schema },
-      },
-      messages: [{ role: 'user', content: job.userContent }],
-    });
-
-    if (response.stop_reason === 'refusal') {
-      await refund();
-      return fail('refused', 'A IA recusou o pedido', 422);
-    }
-    const text = response.content.find((b) => b.type === 'text');
-    if (response.stop_reason !== 'end_turn' || !text || text.type !== 'text') {
-      console.error('Resposta incompleta da IA', user.id, response.stop_reason);
-      await refund();
-      return fail('ai_unavailable', 'Resposta incompleta da IA', 502);
-    }
-
-    const result = JSON.parse(text.text);
-    return json({ result, remaining: Math.max(0, limit - used) }, 200);
-  } catch (error) {
-    console.error('Erro ao chamar a IA', user.id, job.feature, error);
+  const outcome = await provider.call({
+    system: job.system,
+    userContent: job.userContent,
+    schema: job.schema,
+    schemaName: job.schemaName,
+    effort: job.effort,
+  });
+  if (!outcome.ok) {
+    console.error('IA não respondeu', user.id, job.feature, provider.name, outcome.detail);
     await refund();
-    return fail('ai_unavailable', 'Falha ao chamar a IA', 502);
+    return outcome.reason === 'refused'
+      ? fail('refused', 'A IA recusou o pedido', 422)
+      : fail('ai_unavailable', 'Falha ao chamar a IA', 502);
   }
+
+  let result: unknown;
+  try {
+    result = JSON.parse(outcome.text);
+  } catch {
+    console.error('JSON inválido da IA', user.id, job.feature, provider.name);
+    await refund();
+    return fail('ai_unavailable', 'Resposta inválida da IA', 502);
+  }
+  return json({ result, remaining: Math.max(0, limit - used), provider: provider.label }, 200);
 });

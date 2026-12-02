@@ -18,6 +18,8 @@ export interface SavedInsights {
   generatedAt: string;
   /** Análises que restavam no dia em que esta foi gerada. */
   remaining: number;
+  /** Provedor que gerou (ex.: "Google Gemini"); ausente em análises antigas. */
+  provider?: string | null;
 }
 
 const CACHE_KEY = 'ai_insights';
@@ -89,8 +91,13 @@ export function useAiInsights() {
       );
 
       const payload = buildInsightsPayload(ordered, withPending, now);
-      const { result, remaining } = await aiService.getInsights(payload);
-      const entry: SavedInsights = { result, generatedAt: now.toISOString(), remaining };
+      const { result, remaining, provider } = await aiService.getInsights(payload);
+      const entry: SavedInsights = {
+        result,
+        generatedAt: now.toISOString(),
+        remaining,
+        provider,
+      };
       setSaved(entry);
       void writeCache(CACHE_KEY, user.id, entry);
     } catch (err) {

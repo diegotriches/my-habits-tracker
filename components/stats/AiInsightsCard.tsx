@@ -101,7 +101,8 @@ export const AiInsightsCard = React.memo(function AiInsightsCard({
           ))}
           {generatedAt && (
             <Text style={[styles.meta, { color: colors.textTertiary }]}>
-              Gerada em {format(generatedAt, "d 'de' MMMM 'às' HH:mm", { locale: ptBR })}
+              Gerada{saved?.provider ? ` por ${saved.provider}` : ''} em{' '}
+              {format(generatedAt, "d 'de' MMMM 'às' HH:mm", { locale: ptBR })}
               {remainingToday !== null
                 ? ` · ${remainingToday === 1 ? 'resta 1 análise' : `restam ${remainingToday} análises`} hoje`
                 : ''}
@@ -147,8 +148,8 @@ export const AiInsightsCard = React.memo(function AiInsightsCard({
       </TouchableOpacity>
 
       <Text style={[styles.privacy, { color: colors.textTertiary }]}>
-        Os nomes e o histórico dos seus hábitos são enviados à Anthropic (Claude) para gerar a
-        análise. A IA pode errar.
+        Os nomes e o histórico dos seus hábitos são enviados a um serviço de IA externo (por padrão,
+        o Google Gemini) para gerar a análise. A IA pode errar.
       </Text>
     </View>
   );

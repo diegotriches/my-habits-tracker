@@ -1,7 +1,7 @@
 // services/aiService.ts
 //
-// Chamadas às funções de IA (Edge Function `ai-assistant`). A chave da
-// Anthropic e a cota diária ficam no servidor; aqui só se envia o pedido e se
+// Chamadas às funções de IA (Edge Function `ai-assistant`). O provedor de IA
+// (Gemini, Claude ou OpenAI), as chaves e a cota diária ficam no servidor; aqui só se envia o pedido e se
 // traduzem os erros (utils/aiErrors.ts).
 
 import { FunctionsHttpError } from '@supabase/supabase-js';
@@ -16,6 +16,8 @@ interface AiResponse {
   result: unknown;
   /** Pedidos que ainda restam hoje para esta função. */
   remaining: number;
+  /** Provedor que respondeu (ex.: "Google Gemini"). */
+  provider?: string;
 }
 
 async function invokeAi(body: Record<string, unknown>): Promise<AiResponse> {
@@ -43,11 +45,11 @@ export const aiService = {
   /** Observações sobre as últimas semanas (tela de estatísticas). */
   async getInsights(
     payload: InsightsPayload
-  ): Promise<{ result: InsightsResult; remaining: number }> {
-    const { result, remaining } = await invokeAi({ feature: 'insights', payload });
+  ): Promise<{ result: InsightsResult; remaining: number; provider: string | null }> {
+    const { result, remaining, provider } = await invokeAi({ feature: 'insights', payload });
     const parsed = parseInsightsResult(result);
     if (!parsed) throw new AiError('ai_unavailable');
-    return { result: parsed, remaining };
+    return { result: parsed, remaining, provider: provider ?? null };
   },
 
   /**

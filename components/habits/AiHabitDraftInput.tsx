@@ -120,7 +120,8 @@ export const AiHabitDraftInput = React.memo(function AiHabitDraftInput({
           )}
 
           <Text style={[styles.privacy, { color: colors.textTertiary }]}>
-            O texto é enviado à Anthropic (Claude). Revise os campos antes de salvar.
+            O texto é enviado a um serviço de IA externo (por padrão, o Google Gemini). Revise os
+            campos antes de salvar.
           </Text>
         </View>
       )}

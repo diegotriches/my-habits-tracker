@@ -307,15 +307,15 @@ Mudança nativa: só vale numa build nova. Use um hábito sem meta numérica com
 
 ## 30. Funções de IA
 
-Antes: migration `20261202120000_ai_usage.sql` aplicada, segredo `ANTHROPIC_API_KEY` cadastrado e funções `ai-assistant` e `delete-account` com deploy feito. Só JS no app: chega por `eas update`.
+Antes: migration `20261202120000_ai_usage.sql` aplicada, segredo `GEMINI_API_KEY` cadastrado e funções `ai-assistant` e `delete-account` com deploy feito. Só JS no app: chega por `eas update`.
 
 **Análise com IA (Estatísticas)**
 
-- [ ] O card "Análise com IA" aparece no fim da tela, com o aviso de que os dados vão para a Anthropic
+- [ ] O card "Análise com IA" aparece no fim da tela, com o aviso de que os dados vão para um serviço de IA externo
 - [ ] "Analisar meus hábitos": mostra "Analisando...", e em até ~1 min aparecem o resumo e de 2 a 5 observações em português, com os nomes certos dos hábitos e números que batem com o heatmap
 - [ ] Hábito negativo marcado (evitado) aparece como coisa boa, nunca como falha
 - [ ] Hábito criado nesta semana não é criticado por falta de histórico
-- [ ] Sair e voltar à tela: a última análise continua lá, com a data e "restam N análises hoje"
+- [ ] Sair e voltar à tela: a última análise continua lá, com "Gerada por Google Gemini", a data e "restam N análises hoje"
 - [ ] Gerar 5 análises no mesmo dia: a 6ª mostra a mensagem de limite diário (e no dia seguinte volta a funcionar)
 - [ ] Offline: aparece o aviso "Sem conexão" e nada é consumido; a análise salva continua visível
 - [ ] Tocar duas vezes rápido no botão: só um pedido é feito
@@ -335,5 +335,12 @@ Antes: migration `20261202120000_ai_usage.sql` aplicada, segredo `ANTHROPIC_API_
 
 **Conta e privacidade**
 
-- [ ] Dados e Privacidade menciona o envio à Anthropic
+- [ ] Dados e Privacidade menciona o envio ao serviço de IA (Gemini por padrão, e o uso do conteúdo pelo Google no plano gratuito)
 - [ ] Excluir uma conta que usou a IA: a exclusão conclui sem erro (a `ai_usage` também é apagada)
+
+**Outros provedores** (opcional; Claude e OpenAI são pagos)
+
+- [ ] Com `AI_PROVIDER=claude` e `ANTHROPIC_API_KEY`: análise e preenchimento funcionam, e a análise mostra "Gerada por Anthropic Claude"
+- [ ] Com `AI_PROVIDER=openai` e `OPENAI_API_KEY`: idem, com "Gerada por OpenAI"
+- [ ] Com `AI_PROVIDER` apontando para um provedor sem chave cadastrada: o app mostra "A IA ainda não está configurada no servidor" e nada da cota é consumido
+- [ ] Voltando ao Gemini (`secrets unset AI_PROVIDER`): funciona de novo, sem update do app

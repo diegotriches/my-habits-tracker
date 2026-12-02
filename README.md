@@ -231,27 +231,37 @@ O ícone de gráfico no cabeçalho da home abre `app/stats`: o ano em 12 mini-ca
 
 ### Funções de IA
 
-Duas funções usam o Claude (Anthropic), sempre sob demanda:
+Duas funções usam IA, sempre sob demanda:
 
 - **Análise com IA** (card no fim de `app/stats`): observações e sugestões sobre as últimas 8 semanas dos hábitos em uso. A última análise fica guardada no aparelho (cache offline, `ai_insights`) e aparece ao abrir a tela.
 - **Descrever com IA** (no topo do formulário de criação): o usuário escreve o hábito com as próprias palavras ("ler 10 páginas toda noite, lembrete às 22h") e a IA preenche nome, tipo, frequência, meta numérica e lembretes. Nada é salvo antes de ele revisar e tocar em Salvar.
 
 Como funciona:
 
-- **A chave da Anthropic nunca vai para o app.** As chamadas passam pela Edge Function `supabase/functions/ai-assistant`, que guarda a chave no segredo `ANTHROPIC_API_KEY`, identifica o usuário pelo token da sessão e responde com JSON validado por schema (saídas estruturadas). Modelo: `claude-opus-5-5`, com o fallback do servidor ligado (se o modelo recusar um pedido por engano, outro modelo responde na mesma chamada).
+- **A chave nunca vai para o app.** As chamadas passam pela Edge Function `supabase/functions/ai-assistant`, que identifica o usuário pelo token da sessão, chama o provedor de IA com um JSON schema (saídas estruturadas) e devolve a resposta e o nome do provedor (mostrado em "Gerada por ...").
+- **Três provedores, escolhidos no servidor** (`supabase/functions/ai-assistant/providers.ts`), pelo segredo `AI_PROVIDER`:
+
+  | `AI_PROVIDER`     | Chave               | Modelo padrão       | Observação                                                                                                                        |
+  | ----------------- | ------------------- | ------------------- | --------------------------------------------------------------------------------------------------------------------------------- |
+  | `gemini` (padrão) | `GEMINI_API_KEY`    | `gemini-4-hydrogen` | Nível gratuito; nele o Google pode usar o conteúdo para melhorar os produtos. Limite do projeto, dividido entre todos os usuários |
+  | `claude`          | `ANTHROPIC_API_KEY` | `claude-opus-5-5`   | Pago; com o fallback do servidor ligado (se recusar por engano, outro modelo responde na mesma chamada)                           |
+  | `openai`          | `OPENAI_API_KEY`    | `gpt-6.2-astra`     | Pago (a API não tem nível gratuito); a conversa não fica guardada (`store: false`)                                                |
+
+  O segredo opcional `AI_MODEL` troca o modelo do provedor. Trocar de provedor é só mudar os segredos: o app não muda (os avisos do app falam em "serviço de IA externo, por padrão o Google Gemini"). Se mudar o padrão, atualize esses avisos e a tela de Dados e Privacidade.
+
 - **Cota diária por usuário**: 5 análises e 20 preenchimentos por dia (fuso de São Paulo), na tabela `ai_usage` (migration `20261202120000_ai_usage.sql`). Só a função escreve nela (as funções SQL `consume_ai_quota` / `refund_ai_quota` só aceitam a chave de serviço); falha da IA devolve a vez. Os limites ficam em `DAILY_LIMITS`, na função.
 - **A IA não recebe o histórico bruto**: `buildInsightsPayload` (`utils/aiInsights.ts`, com testes) resume cada hábito por semana com as regras do app (meta semanal, meta numérica só conta ao atingir o valor, semana de domingo a sábado), e a IA só interpreta. Vão só nomes, tipos, frequências e números: nada de e-mail, nome do usuário ou ids.
 - **O que volta é validado no app**: `parseInsightsResult` (mesmo arquivo) descarta itens malformados, e `normalizeHabitDraft` (`utils/aiHabitDraft.ts`, com testes) põe o rascunho dentro das regras do formulário (limites de tamanho, unidades conhecidas, horários válidos, até 5 lembretes). Os erros da função (`quota_exceeded`, `refused`, ...) viram mensagens em `utils/aiErrors.ts`.
-- Exige conexão (`ensureOnline()` antes de chamar). A tela de Dados e Privacidade e os próprios cards avisam que os dados vão para a Anthropic.
+- Exige conexão (`ensureOnline()` antes de chamar). A tela de Dados e Privacidade e os próprios cards avisam que os dados vão para um serviço de IA externo.
 
-Configuração (uma vez): crie uma chave em platform.claude.com, cadastre-a no Supabase e suba a função:
+Configuração (uma vez): crie uma chave gratuita no Google AI Studio, cadastre-a no Supabase e suba a função:
 
 ```bash
-npx supabase secrets set ANTHROPIC_API_KEY=<chave> --project-ref <ref>
+npx supabase secrets set GEMINI_API_KEY=<chave> --project-ref <ref>
 npx supabase functions deploy ai-assistant --project-ref <ref> --use-api
 ```
 
-Sem o segredo, a função responde `not_configured` e o app avisa que a IA não está configurada.
+Para usar o Claude ou o GPT: `npx supabase secrets set AI_PROVIDER=claude ANTHROPIC_API_KEY=<chave> --project-ref <ref>` (ou `AI_PROVIDER=openai OPENAI_API_KEY=<chave>`); para voltar ao Gemini, `npx supabase secrets unset AI_PROVIDER --project-ref <ref>`. Sem a chave do provedor escolhido, a função responde `not_configured` e o app avisa que a IA não está configurada.
 
 ### Arquivar hábitos
 
