@@ -154,7 +154,7 @@ Cada tela grande segue o padrão: **hook(s) para lógica + componentes memoizado
 - `app/settings/archived.tsx` → `useArchivedHabits`, `useArchiveHabitActions`
 - `app/stats/index.tsx` → `useYearStats` + `computeYearHeatmap` (`utils/yearHeatmap.ts`)
 - `app/habits/edit/[id].tsx` → `useEditHabitForm`
-- `app/habits/create.tsx` → `useCreateHabitForm`
+- `app/habits/create.tsx` → `useCreateHabitForm` (os dois sobre o `useHabitFormState`, com o estado comum; validação e conversão para as colunas de `habits` em `utils/habitForm.ts`)
 - `app/(tabs)/index.tsx` → `useHabitCompletionActions`
 
 Componentes extraídos de UI repetida ou pesada usam `React.memo`. Evite definir componentes (ex: modais) dentro do corpo de outro componente de tela — isso faz o React recriá-los a cada render, causando remount desnecessário da subárvore.

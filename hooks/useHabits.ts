@@ -3,7 +3,7 @@ import { useState, useEffect, useRef, useCallback } from 'react';
 import { DeviceEventEmitter } from 'react-native';
 import { supabase } from '@/services/supabase';
 import { useAuth } from './useAuth';
-import { FrequencyGoalPeriod, Habit, HabitInsert, ReminderUpdate } from '@/types/database';
+import { Habit, HabitInsert, HabitUpdate, ReminderUpdate } from '@/types/database';
 import { notificationService } from '@/services/notificationService';
 import { progressNotificationScheduler } from '@/services/progressNotificationScheduler';
 import { readCache, writeCache } from '@/services/offlineCache';
@@ -147,52 +147,22 @@ export const useHabits = () => {
     }
   };
 
-  const createHabit = async (habitData: {
-    name: string;
-    description?: string;
-    type?: 'positive' | 'negative';
-    frequency_type?: 'daily' | 'weekly' | 'custom';
-    frequency_days?: number[];
-    has_target?: boolean;
-    target_value?: number | null;
-    target_unit?: string | null;
-    frequency_goal_value?: number | null;
-    frequency_goal_period?: FrequencyGoalPeriod | null;
-    frequency_goal_custom_days?: number | null;
-    color: string;
-    icon?: string;
-  }) => {
+  /** Colunas do formulário; dono, ordem e `is_active` são definidos aqui. */
+  const createHabit = async (
+    habitData: Omit<HabitInsert, 'user_id' | 'is_active' | 'sort_order'>
+  ) => {
     if (!user?.id) {
       return { data: null, error: 'Usuário não autenticado' };
     }
 
     try {
       const dataToInsert: HabitInsert = {
+        ...habitData,
         user_id: user.id,
-        name: habitData.name,
-        description: habitData.description || null,
-        type: habitData.type || 'positive',
-        frequency_type: habitData.frequency_type || 'daily',
-        frequency_days: habitData.frequency_days || null,
-        has_target: habitData.has_target || false,
-        target_value: habitData.target_value || null,
-        target_unit: habitData.target_unit || null,
-        color: habitData.color,
-        icon: habitData.icon || 'star',
         is_active: true,
         // Entra no fim da lista, junto do "Novo hábito".
         sort_order: nextSortOrder(habits),
       };
-
-      if (habitData.frequency_goal_value) {
-        dataToInsert.frequency_goal_value = habitData.frequency_goal_value;
-      }
-      if (habitData.frequency_goal_period) {
-        dataToInsert.frequency_goal_period = habitData.frequency_goal_period;
-      }
-      if (habitData.frequency_goal_custom_days) {
-        dataToInsert.frequency_goal_custom_days = habitData.frequency_goal_custom_days;
-      }
 
       const { data, error: insertError } = await habitsTable()
         .insert(dataToInsert)
@@ -215,22 +185,7 @@ export const useHabits = () => {
     }
   };
 
-  const updateHabit = async (
-    habitId: string,
-    updates: {
-      name?: string;
-      description?: string | null;
-      color?: string;
-      has_target?: boolean;
-      target_value?: number | null;
-      target_unit?: string | null;
-      frequency_type?: 'daily' | 'weekly' | 'custom';
-      frequency_days?: number[] | null;
-      frequency_goal_value?: number | null;
-      frequency_goal_period?: FrequencyGoalPeriod | null;
-      frequency_goal_custom_days?: number | null;
-    }
-  ) => {
+  const updateHabit = async (habitId: string, updates: HabitUpdate) => {
     try {
       const { data, error: updateError } = await habitsTable()
         .update(updates)

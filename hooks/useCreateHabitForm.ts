@@ -4,22 +4,16 @@ import { DateTimePickerEvent } from '@react-native-community/datetimepicker';
 import { router } from 'expo-router';
 import { useHabits } from '@/hooks/useHabits';
 import { useAuth } from '@/hooks/useAuth';
+import { useHabitFormState } from '@/hooks/useHabitFormState';
 import { notificationService } from '@/services/notificationService';
 import { progressNotificationScheduler } from '@/services/progressNotificationScheduler';
 import { supabase } from '@/services/supabase';
-import { FrequencyGoalPeriod, Reminder } from '@/types/database';
 import { getScheduledWeekDays } from '@/utils/habitHelpers';
-import {
-  HABIT_COLORS,
-  MAX_REMINDERS,
-  MIN_NAME_LENGTH,
-  MAX_NAME_LENGTH,
-  MAX_DESCRIPTION_LENGTH,
-  getAllTargetUnits,
-} from '@/constants/HabitForm';
+import { MAX_REMINDERS } from '@/constants/HabitForm';
 import { ProgressNotificationConfig } from '@/components/habits/ProgressNotificationSettings';
 import { hapticFeedback } from '@/utils/haptics';
 import type { HabitFormDraft } from '@/utils/aiHabitDraft';
+import { habitFieldsFromForm } from '@/utils/habitForm';
 import { errorMessageFor } from '@/utils/networkErrors';
 import { ensureOnline } from '@/services/network';
 import { maybePromptAfterFirstReminder } from '@/services/reminderReliabilityService';
@@ -29,17 +23,6 @@ const remindersTable = () => supabase.from('reminders');
 
 // Reexportado: componentes ainda importam daqui.
 export { MAX_REMINDERS };
-
-type FrequencyType = 'daily' | 'weekly' | 'custom';
-
-interface FrequencySnapshot {
-  frequencyType: FrequencyType;
-  frequencyDays: number[];
-  hasFrequencyGoal: boolean;
-  frequencyGoalValue: number;
-  frequencyGoalPeriod: FrequencyGoalPeriod;
-  frequencyGoalCustomDays: number;
-}
 
 interface ReminderItem {
   id: string;
@@ -66,24 +49,8 @@ export function useCreateHabitForm() {
   const { createHabit } = useHabits();
 
   const [loading, setLoading] = useState(false);
-  const [name, setName] = useState('');
-  const [description, setDescription] = useState('');
-  const [habitType, setHabitType] = useState<'positive' | 'negative'>('positive');
-  const [selectedColor, setSelectedColor] = useState<string>(HABIT_COLORS[0]);
-
-  // Meta
-  const [hasTarget, setHasTarget] = useState(false);
-  const [targetValue, setTargetValue] = useState('');
-  const [targetUnit, setTargetUnit] = useState('');
-  const [showTargetInline, setShowTargetInline] = useState(false);
-
-  // Frequência
-  const [frequencyType, setFrequencyType] = useState<FrequencyType>('daily');
-  const [frequencyDays, setFrequencyDays] = useState<number[]>([0, 1, 2, 3, 4, 5, 6]);
-  const [hasFrequencyGoal, setHasFrequencyGoal] = useState(false);
-  const [frequencyGoalValue, setFrequencyGoalValue] = useState(0);
-  const [frequencyGoalPeriod, setFrequencyGoalPeriod] = useState<FrequencyGoalPeriod>('week');
-  const [frequencyGoalCustomDays, setFrequencyGoalCustomDays] = useState(0);
+  const form = useHabitFormState();
+  const { values, setValues, validateForm, setShowTargetInline, name, description } = form;
 
   // Lembretes
   const [hasPermission, setHasPermission] = useState(false);
@@ -95,11 +62,9 @@ export function useCreateHabitForm() {
   const [progressNotificationConfig, setProgressNotificationConfig] =
     useState<ProgressNotificationConfig>(DEFAULT_PROGRESS_CONFIG);
 
-  // Modais
-  const [showFrequencyModal, setShowFrequencyModal] = useState(false);
+  // Modal de lembretes (o de frequência fica no useHabitFormState)
   const [showRemindersModal, setShowRemindersModal] = useState(false);
 
-  const frequencySnapshot = useRef<FrequencySnapshot | null>(null);
   const remindersSnapshot = useRef<RemindersSnapshot | null>(null);
 
   // Dialogs & toasts
@@ -126,64 +91,6 @@ export function useCreateHabitForm() {
     }
   }, []);
 
-  const getMaxForPeriod = useCallback((): number => {
-    switch (frequencyGoalPeriod) {
-      case 'week':
-        return 7;
-      case 'month':
-        return 31;
-      case 'custom':
-        return frequencyGoalCustomDays || 9999;
-      default:
-        return 9999;
-    }
-  }, [frequencyGoalPeriod, frequencyGoalCustomDays]);
-
-  const validateForm = useCallback((): string | null => {
-    const trimmedName = name.trim();
-    if (!trimmedName) return 'Digite um nome para o hábito';
-    if (trimmedName.length < MIN_NAME_LENGTH)
-      return `O nome deve ter pelo menos ${MIN_NAME_LENGTH} caracteres`;
-    if (trimmedName.length > MAX_NAME_LENGTH)
-      return `O nome deve ter no máximo ${MAX_NAME_LENGTH} caracteres`;
-    if (description.trim().length > MAX_DESCRIPTION_LENGTH)
-      return `A descrição deve ter no máximo ${MAX_DESCRIPTION_LENGTH} caracteres`;
-
-    if (hasTarget) {
-      const value = parseFloat(targetValue);
-      if (!targetValue || isNaN(value)) return 'Digite um valor válido para a meta';
-      if (value <= 0) return 'O valor da meta deve ser maior que zero';
-      if (value > 999999) return 'O valor da meta é muito alto';
-      if (!targetUnit.trim()) return 'Selecione uma unidade para a meta';
-    }
-
-    if (hasFrequencyGoal) {
-      if (frequencyGoalValue <= 0) return 'Digite quantas vezes para a meta de frequência';
-      if (frequencyGoalValue > getMaxForPeriod())
-        return `A meta não pode exceder ${getMaxForPeriod()} vezes neste período`;
-      if (frequencyGoalPeriod === 'custom' && frequencyGoalCustomDays <= 0)
-        return 'Digite o número de dias para a meta personalizada';
-    }
-
-    if (!hasFrequencyGoal && frequencyType === 'weekly' && frequencyDays.length === 0)
-      return 'Selecione pelo menos um dia da semana';
-
-    return null;
-  }, [
-    name,
-    description,
-    hasTarget,
-    targetValue,
-    targetUnit,
-    hasFrequencyGoal,
-    frequencyGoalValue,
-    frequencyGoalPeriod,
-    frequencyGoalCustomDays,
-    frequencyType,
-    frequencyDays,
-    getMaxForPeriod,
-  ]);
-
   const formatTime = useCallback((date: Date) => {
     const hours = date.getHours().toString().padStart(2, '0');
     const minutes = date.getMinutes().toString().padStart(2, '0');
@@ -191,41 +98,6 @@ export function useCreateHabitForm() {
   }, []);
 
   // ===== SUMMARIES =====
-
-  const getFrequencySummary = useCallback((): string => {
-    if (hasFrequencyGoal) {
-      const periodLabel =
-        frequencyGoalPeriod === 'week'
-          ? 'semana'
-          : frequencyGoalPeriod === 'month'
-            ? 'mês'
-            : `${frequencyGoalCustomDays || '?'} dias`;
-      return frequencyGoalValue > 0
-        ? `${frequencyGoalValue}x por ${periodLabel}`
-        : 'Meta personalizada';
-    }
-    if (frequencyType === 'weekly') {
-      if (frequencyDays.length === 7) return 'Todos os dias';
-      if (frequencyDays.length === 0) return 'Nenhum dia';
-      const dayLabels = ['Dom', 'Seg', 'Ter', 'Qua', 'Qui', 'Sex', 'Sáb'];
-      if (frequencyDays.length <= 3) return frequencyDays.map((d) => dayLabels[d]).join(', ');
-      return `${frequencyDays.length} dias/semana`;
-    }
-    return 'Todos os dias';
-  }, [
-    hasFrequencyGoal,
-    frequencyGoalPeriod,
-    frequencyGoalCustomDays,
-    frequencyGoalValue,
-    frequencyType,
-    frequencyDays,
-  ]);
-
-  const getTargetSummary = useCallback((): string => {
-    if (!hasTarget) return 'Desativada';
-    if (targetValue && targetUnit) return `${targetValue} ${targetUnit}/dia`;
-    return 'Configurar...';
-  }, [hasTarget, targetValue, targetUnit]);
 
   const getRemindersSummary = useCallback((): string => {
     const parts: string[] = [];
@@ -236,44 +108,6 @@ export function useCreateHabitForm() {
   }, [reminders, progressNotificationConfig]);
 
   // ===== MODAL HANDLERS =====
-
-  const openFrequencyModal = useCallback(() => {
-    frequencySnapshot.current = {
-      frequencyType,
-      frequencyDays: [...frequencyDays],
-      hasFrequencyGoal,
-      frequencyGoalValue,
-      frequencyGoalPeriod,
-      frequencyGoalCustomDays,
-    };
-    hapticFeedback.light();
-    setShowFrequencyModal(true);
-  }, [
-    frequencyType,
-    frequencyDays,
-    hasFrequencyGoal,
-    frequencyGoalValue,
-    frequencyGoalPeriod,
-    frequencyGoalCustomDays,
-  ]);
-
-  const cancelFrequencyModal = useCallback(() => {
-    if (frequencySnapshot.current) {
-      const s = frequencySnapshot.current;
-      setFrequencyType(s.frequencyType);
-      setFrequencyDays(s.frequencyDays);
-      setHasFrequencyGoal(s.hasFrequencyGoal);
-      setFrequencyGoalValue(s.frequencyGoalValue);
-      setFrequencyGoalPeriod(s.frequencyGoalPeriod);
-      setFrequencyGoalCustomDays(s.frequencyGoalCustomDays);
-    }
-    setShowFrequencyModal(false);
-  }, []);
-
-  const confirmFrequencyModal = useCallback(() => {
-    frequencySnapshot.current = null;
-    setShowFrequencyModal(false);
-  }, []);
 
   const openRemindersModal = useCallback(() => {
     remindersSnapshot.current = {
@@ -394,21 +228,10 @@ export function useCreateHabitForm() {
     hapticFeedback.medium();
     setLoading(true);
 
-    const habitData: any = {
-      name: name.trim(),
-      description: description.trim() || undefined,
-      type: habitType,
-      frequency_type: frequencyType,
-      frequency_days: frequencyType === 'weekly' ? frequencyDays : null,
-      has_target: hasTarget,
-      target_value: hasTarget ? parseFloat(targetValue) : null,
-      target_unit: hasTarget ? targetUnit.trim() : null,
-      frequency_goal_value: hasFrequencyGoal ? frequencyGoalValue : null,
-      frequency_goal_period: hasFrequencyGoal ? frequencyGoalPeriod : null,
-      frequency_goal_custom_days:
-        hasFrequencyGoal && frequencyGoalPeriod === 'custom' ? frequencyGoalCustomDays : null,
-      color: selectedColor,
-      icon: habitType === 'negative' ? 'xCircle' : 'star',
+    const habitData = {
+      ...habitFieldsFromForm(values),
+      type: values.type,
+      icon: values.type === 'negative' ? 'xCircle' : 'star',
     };
 
     // Criar hábito exige conexão (o modo offline só cobre marcações).
@@ -445,7 +268,7 @@ export function useCreateHabitForm() {
             .single();
           if (insertError) throw insertError;
 
-          const reminderId = (created as Pick<Reminder, 'id'>).id;
+          const reminderId = created.id;
           const notificationIds = await notificationService.scheduleWeeklyReminder(
             habit.id,
             habit.name,
@@ -506,19 +329,7 @@ export function useCreateHabitForm() {
   }, [
     validateForm,
     user?.id,
-    name,
-    description,
-    habitType,
-    frequencyType,
-    frequencyDays,
-    hasTarget,
-    targetValue,
-    targetUnit,
-    hasFrequencyGoal,
-    frequencyGoalValue,
-    frequencyGoalPeriod,
-    frequencyGoalCustomDays,
-    selectedColor,
+    values,
     createHabit,
     reminders,
     formatTime,
@@ -543,66 +354,44 @@ export function useCreateHabitForm() {
     setShowCancelConfirm(false);
   }, []);
 
-  const getAllUnits = useCallback(() => getAllTargetUnits(), []);
-
   /**
    * Preenche o formulário com o rascunho da IA ("Descrever com IA"). Substitui
    * o que estava preenchido; nada é salvo até o usuário tocar em Salvar.
    */
-  const applyDraft = useCallback((draft: HabitFormDraft) => {
-    setName(draft.name);
-    setDescription(draft.description);
-    setHabitType(draft.type);
-    setFrequencyType(draft.frequencyType);
-    setFrequencyDays(draft.frequencyDays);
-    setHasFrequencyGoal(draft.frequencyGoal !== null);
-    setFrequencyGoalValue(draft.frequencyGoal?.value ?? 0);
-    setFrequencyGoalPeriod(draft.frequencyGoal?.period ?? 'week');
-    setFrequencyGoalCustomDays(0);
-    setHasTarget(draft.target !== null);
-    setTargetValue(draft.target?.value ?? '');
-    setTargetUnit(draft.target?.unit ?? '');
-    setShowTargetInline(draft.target !== null);
-    setReminders(
-      draft.reminders.map((time) => {
-        const [hours, minutes] = time.split(':').map(Number);
-        const t = new Date();
-        t.setHours(hours, minutes, 0, 0);
-        return { id: `ai-${time}`, time: t };
-      })
-    );
-  }, []);
+  const applyDraft = useCallback(
+    (draft: HabitFormDraft) => {
+      const goal = draft.frequencyGoal;
+      setValues({
+        ...values,
+        name: draft.name,
+        description: draft.description,
+        type: draft.type,
+        hasTarget: draft.target !== null,
+        targetValue: draft.target?.value ?? '',
+        targetUnit: draft.target?.unit ?? '',
+        frequencyType: draft.frequencyType,
+        frequencyDays: draft.frequencyDays,
+        hasFrequencyGoal: goal !== null,
+        frequencyGoalValue: goal?.value ?? 0,
+        frequencyGoalPeriod: goal?.period ?? 'week',
+        frequencyGoalCustomDays: 0,
+      });
+      setShowTargetInline(draft.target !== null);
+      setReminders(
+        draft.reminders.map((time) => {
+          const [hours, minutes] = time.split(':').map(Number);
+          const t = new Date();
+          t.setHours(hours, minutes, 0, 0);
+          return { id: `ai-${time}`, time: t };
+        })
+      );
+    },
+    [values, setValues, setShowTargetInline]
+  );
 
   return {
+    ...form,
     loading,
-    name,
-    setName,
-    description,
-    setDescription,
-    habitType,
-    setHabitType,
-    selectedColor,
-    setSelectedColor,
-    hasTarget,
-    setHasTarget,
-    targetValue,
-    setTargetValue,
-    targetUnit,
-    setTargetUnit,
-    showTargetInline,
-    setShowTargetInline,
-    frequencyType,
-    setFrequencyType,
-    frequencyDays,
-    setFrequencyDays,
-    hasFrequencyGoal,
-    setHasFrequencyGoal,
-    frequencyGoalValue,
-    setFrequencyGoalValue,
-    frequencyGoalPeriod,
-    setFrequencyGoalPeriod,
-    frequencyGoalCustomDays,
-    setFrequencyGoalCustomDays,
     hasPermission,
     requestNotificationPermission,
     reminders,
@@ -612,10 +401,6 @@ export function useCreateHabitForm() {
     setCurrentTime,
     progressNotificationConfig,
     setProgressNotificationConfig,
-    showFrequencyModal,
-    openFrequencyModal,
-    cancelFrequencyModal,
-    confirmFrequencyModal,
     showRemindersModal,
     openRemindersModal,
     cancelRemindersModal,
@@ -624,10 +409,7 @@ export function useCreateHabitForm() {
     handleRemoveReminder,
     onTimeChange,
     formatTime,
-    getFrequencySummary,
-    getTargetSummary,
     getRemindersSummary,
-    getAllUnits,
     applyDraft,
     handleSubmit,
     handleCancel,

@@ -1,6 +1,6 @@
 # Roteiro de testes manuais pendentes
 
-Testes que ainda precisam ser feitos no aparelho (não há testes automatizados de interface, notificações nem código nativo). As seções 1–20 são das correções de 11–12/11/2026; as 21–29, das mudanças de 19 a 27/11/2026, e precisam da build de produção de 27/11 (as seções 27 e 28 são nativas; as outras chegam por `eas update`, mas só a essa build); a 30, das funções de IA (02/12/2026); a 31, da correção da fila de marcações (02/12/2026). Marque cada item ao concluir e remova a seção quando estiver toda validada.
+Testes que ainda precisam ser feitos no aparelho (não há testes automatizados de interface, notificações nem código nativo). As seções 1–20 são das correções de 11–12/11/2026; as 21–29, das mudanças de 19 a 27/11/2026, e precisam da build de produção de 27/11 (as seções 27 e 28 são nativas; as outras chegam por `eas update`, mas só a essa build); a 30, das funções de IA (02/12/2026); a 31, da correção da fila de marcações, e a 32, da refatoração dos formulários de hábito (ambas de 02/12/2026). Marque cada item ao concluir e remova a seção quando estiver toda validada.
 
 Já validado no Galaxy S23 nessa época: alarmes (desativar/editar/excluir lembrete, vários lembretes por hábito, frequência, "Adiar"), ressincronização ao reinstalar/offline/lembrete iminente, ícone, toque na notificação, "Feito" com o app fechado e aberto, "Registrar", sons Sino e Gota d'água, horário sem deriva, reboot e nome atualizado após editar.
 
@@ -352,3 +352,26 @@ Correção na fila de saída: duas marcações mais rápidas que a gravação no
 - [ ] Na home, marque rapidamente o dia de hoje em 3 ou 4 hábitos seguidos; puxe para atualizar (ou feche e abra o app): todas continuam marcadas
 - [ ] Mesmo teste no modo avião; depois reconecte: todas são enviadas e continuam marcadas
 - [ ] Marque e desmarque o mesmo dia várias vezes, rápido: o estado final (marcado ou não) é o que fica depois de atualizar
+
+## 32. Formulários de criar e editar hábito
+
+Refatoração (02/12/2026): os dois formulários passaram a usar o mesmo estado e as mesmas regras (`useHabitFormState`, `utils/habitForm.ts`). Nada deveria mudar na tela. Só JS: chega por `eas update`.
+
+**Criar**
+
+- [ ] Hábito diário simples: criado com nome, cor e tipo escolhidos; aparece no fim da lista da home
+- [ ] Hábito negativo: ícone de "evitar" e marcação em verde
+- [ ] Meta numérica (ex.: 2 litros): o resumo mostra "2 litros/dia"; valor vazio, zero ou sem unidade mostra o erro de sempre
+- [ ] Dias específicos (ex.: seg e qua): o resumo mostra "Seg, Qua"; sem nenhum dia, erro "Selecione pelo menos um dia da semana"
+- [ ] Meta de frequência (3x por semana; e 10x em 15 dias): resumo certo; 8x por semana é recusado
+- [ ] Abrir o modal de frequência, mudar e **cancelar**: volta ao que estava; mudar e confirmar: vale o novo
+- [ ] "Descrever com IA" ainda preenche todos os campos (inclusive meta e lembretes), sem trocar a cor escolhida
+- [ ] Com lembretes: o hábito é criado e o lembrete toca no horário
+
+**Editar**
+
+- [ ] Abrir um hábito com meta numérica e meta de frequência: todos os campos vêm preenchidos; a seção da meta começa recolhida
+- [ ] Salvar sem mudar nada: o hábito continua igual (detalhes, streak e lembretes)
+- [ ] Desligar a meta numérica e salvar: o hábito volta a ter "Feito" (não "Registrar") na notificação
+- [ ] Trocar de meta de frequência para todos os dias e salvar: a meta some dos detalhes
+- [ ] Apagar a descrição e salvar: a descrição some
