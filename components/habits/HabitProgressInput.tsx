@@ -35,6 +35,9 @@ export function HabitProgressInput({
   const { colors } = useTheme();
   const [inputValue, setInputValue] = useState('');
   const [scaleAnim] = useState(new Animated.Value(0));
+  const inputRef = useRef<TextInput>(null);
+  const inputValueRef = useRef(inputValue);
+  inputValueRef.current = inputValue;
 
   // O valor atual é lido só ao abrir o modal: se entrasse nas dependências,
   // uma atualização da tela com o modal aberto (ex.: a fila offline sendo
@@ -56,6 +59,19 @@ export function HabitProgressInput({
       scaleAnim.setValue(0);
     }
   }, [visible, scaleAnim]);
+
+  // Foco só quando a janela do modal já está aberta. Com `autoFocus` +
+  // `selectTextOnFocus`, o Android focava o campo de novo quando o modal
+  // terminava de abrir e selecionava o que já tinha sido digitado — o dígito
+  // seguinte substituía a seleção e o primeiro sumia.
+  const handleShow = () => {
+    const input = inputRef.current;
+    if (!input) return;
+    input.focus();
+    // Valor pré-preenchido fica selecionado: digitar substitui, como antes.
+    const length = inputValueRef.current.length;
+    if (length > 0) input.setSelection(0, length);
+  };
 
   const handleValueChange = (text: string) => {
     const cleaned = text.replace(/[^0-9.]/g, '');
@@ -101,7 +117,13 @@ export function HabitProgressInput({
   const percentage = getProgressPercentage();
 
   return (
-    <Modal visible={visible} transparent animationType="fade" onRequestClose={onCancel}>
+    <Modal
+      visible={visible}
+      transparent
+      animationType="fade"
+      onRequestClose={onCancel}
+      onShow={handleShow}
+    >
       <Pressable style={styles.overlay} onPress={onCancel}>
         <Animated.View
           style={[
@@ -131,6 +153,7 @@ export function HabitProgressInput({
                 ]}
               >
                 <TextInput
+                  ref={inputRef}
                   style={[styles.input, { color: colors.textPrimary }]}
                   placeholder="0"
                   placeholderTextColor={colors.textTertiary}
@@ -138,8 +161,6 @@ export function HabitProgressInput({
                   onChangeText={handleValueChange}
                   keyboardType="decimal-pad"
                   maxLength={8}
-                  autoFocus
-                  selectTextOnFocus
                 />
                 <Text style={[styles.unit, { color: colors.textSecondary }]}>{targetUnit}</Text>
               </View>

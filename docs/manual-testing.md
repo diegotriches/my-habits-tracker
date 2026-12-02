@@ -141,6 +141,7 @@ Instale a build nova **por cima** da versão publicada (sem desinstalar), num ap
 - [ ] Os toasts ("Completado!", "Hábito desmarcado", erros) somem sozinhos depois de ~3 s, inclusive marcando outros dias enquanto um toast está na tela
 - [ ] Confete: as peças caem sem "pular" de posição, mesmo com o toast aparecendo junto
 - [ ] Modal de progresso (meta numérica): abre com o valor atual; enquanto digita, o valor não é apagado (ex.: com marcações offline sendo enviadas ao reconectar)
+- [ ] Modal de progresso: o teclado abre sozinho e o primeiro dígito digitado fica no campo (sem valor ainda, digitar "25" mostra 25); com valor já registrado, ele vem selecionado e digitar substitui; na home e nos detalhes
 - [ ] Tema "Automático": trocar o tema do sistema muda o app na hora
 - [ ] Reordenar hábitos, criar um hábito novo e reabrir o app: a ordem é mantida e o novo aparece no fim
 - [ ] Login com Google e logout/login com e-mail continuam funcionando (o redirecionamento do layout ganhou o `router` nas dependências)
