@@ -432,6 +432,7 @@ Hábito com meta semanal (ex.: "3x por semana", ou dias específicos) não é ma
 Antes: migration `20261202180000_ai_habit_insights.sql` aplicada e deploy da função `ai-assistant` feito (nessa ordem). Só JS no app, mas depende da build da SDK 58 (seção 33).
 
 - [ ] Nos detalhes de um hábito com algumas semanas de histórico, o card "Análise com IA" aparece depois do calendário; "Analisar este hábito" gera resumo e 2 a 4 observações sobre ele, sem repetir o nome do hábito em cada item
+- [ ] Com a análise gerada (texto longo), nada se sobrepõe: o botão "Notificações" e as estatísticas gerais ficam abaixo do card, e a tela rola até o fim; o resto da tela de detalhes (gráfico, calendário) continua com as mesmas margens
 - [ ] Os números citados batem com o hábito (dias feitos, dia da semana mais forte/fraco, sequência)
 - [ ] Hábito negativo: marcar aparece como algo bom ("evitou"), nunca como falha
 - [ ] Hábito com meta numérica e hábito com meta semanal: a análise respeita a meta

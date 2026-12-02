@@ -292,6 +292,7 @@ export default function HabitDetailsScreen() {
 
       <ScrollView
         style={[styles.content, { backgroundColor: tintBg }]}
+        contentContainerStyle={styles.contentContainer}
         showsVerticalScrollIndicator={false}
       >
         {habit.archived_at && (
@@ -542,7 +543,11 @@ const styles = StyleSheet.create({
     textAlign: 'center',
     marginHorizontal: 8,
   },
-  content: { flex: 1, padding: 20, paddingTop: 20 },
+  content: { flex: 1 },
+  // Padding no contêiner, não no ScrollView: no Android, padding no `style` do
+  // ScrollView fazia textos que crescem depois de montados (ex.: a análise com IA)
+  // passarem por cima do que vem abaixo.
+  contentContainer: { padding: 20 },
   section: { marginBottom: 24 },
   sectionTitle: { fontSize: 16, fontWeight: '700', marginBottom: 4 },
   periodCardsRow: { flexDirection: 'row', gap: 12, marginBottom: 12 },
