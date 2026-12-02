@@ -1,5 +1,7 @@
 import {
+  buildHabitInsightsPayload,
   buildInsightsPayload,
+  HABIT_INSIGHTS_WEEKS,
   describeFrequency,
   insightsStartDate,
   MAX_INSIGHTS,
@@ -98,6 +100,27 @@ describe('buildInsightsPayload', () => {
     const payload = buildInsightsPayload(habits, [], NOW);
     expect(payload.habits).toHaveLength(30);
     expect(JSON.stringify(payload)).not.toContain('id-secreto');
+  });
+});
+
+describe('buildHabitInsightsPayload', () => {
+  it('um hábito, 12 semanas, com a sequência, sem ids e só as conclusões dele', () => {
+    const habit = makeHabit({ id: 'h1', name: 'Ler', created_at: '2026-06-01T12:00:00Z' });
+    const payload = buildHabitInsightsPayload(
+      habit,
+      [done('h1', '2026-11-10'), done('h1', '2026-11-11'), done('outro', '2026-11-09')],
+      { current: 2, best: 9 },
+      NOW
+    );
+    expect(payload.weeks).toBe(HABIT_INSIGHTS_WEEKS);
+    expect(payload.today).toBe('2026-11-11');
+    expect(payload.streak).toEqual({ current: 2, best: 9 });
+    expect(payload.habit.name).toBe('Ler');
+    expect(payload.habit.weeks).toHaveLength(12);
+    expect(payload.habit.weeks[0].start).toBe('2026-08-23');
+    expect(payload.habit.weeks.at(-1)).toMatchObject({ start: '2026-11-08', daysDone: 2 });
+    expect(payload.habit.lastDone).toBe('2026-11-11');
+    expect(JSON.stringify(payload)).not.toContain('h1');
   });
 });
 

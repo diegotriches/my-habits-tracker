@@ -7,7 +7,13 @@ import { readCache, writeCache } from '@/services/offlineCache';
 import { fetchAllRows, supabase } from '@/services/supabase';
 import { Completion } from '@/types/database';
 import { AiError, aiErrorMessage } from '@/utils/aiErrors';
-import { buildInsightsPayload, insightsStartDate, InsightsResult } from '@/utils/aiInsights';
+import {
+  buildHabitInsightsPayload,
+  buildInsightsPayload,
+  HABIT_INSIGHTS_WEEKS,
+  insightsStartDate,
+  InsightsResult,
+} from '@/utils/aiInsights';
 import { sortHabits } from '@/utils/habitOrder';
 import { errorMessageFor } from '@/utils/networkErrors';
 import { useAuth } from './useAuth';
@@ -22,14 +28,33 @@ export interface SavedInsights {
   provider?: string | null;
 }
 
-const CACHE_KEY = 'ai_insights';
+type AnalysisOutcome = Omit<SavedInsights, 'generatedAt'> | { message: string };
+
+/** Conclusões dos hábitos desde `start`, com as marcações ainda na fila de saída. */
+async function fetchCompletionsWithPending(userId: string, habitIds: string[], start: Date) {
+  const completions = await fetchAllRows<Completion>((from, to) =>
+    supabase
+      .from('completions')
+      .select('*')
+      .in('habit_id', habitIds)
+      .gte('completed_at', start.toISOString())
+      .order('completed_at', { ascending: true })
+      .order('id', { ascending: true })
+      .range(from, to)
+  );
+  return applyPendingOps(completions, await completionOutbox.getPendingOps(userId));
+}
 
 /**
- * Análise com IA das últimas semanas (tela de estatísticas), sob demanda.
- * A última análise fica guardada no aparelho e aparece ao abrir a tela; uma
- * nova só é gerada quando o usuário pede (cada pedido consome a cota diária).
+ * Análise com IA sob demanda: a última fica guardada no aparelho (`cacheKey`)
+ * e aparece ao abrir a tela; uma nova só é gerada quando o usuário pede (cada
+ * pedido consome a cota diária). `produce` monta o pedido e chama a IA; deve
+ * ser estável (useCallback).
  */
-export function useAiInsights() {
+function useAiAnalysis(
+  cacheKey: string,
+  produce: (userId: string, now: Date) => Promise<AnalysisOutcome>
+) {
   const { user } = useAuth();
   const [saved, setSaved] = useState<SavedInsights | null>(null);
   const [loading, setLoading] = useState(false);
@@ -40,13 +65,14 @@ export function useAiInsights() {
   useEffect(() => {
     if (!user) return;
     let alive = true;
-    void readCache<SavedInsights>(CACHE_KEY, user.id).then((cached) => {
+    setSaved(null);
+    void readCache<SavedInsights>(cacheKey, user.id).then((cached) => {
       if (alive && cached) setSaved(cached);
     });
     return () => {
       alive = false;
     };
-  }, [user]);
+  }, [user, cacheKey]);
 
   const generate = useCallback(async () => {
     if (!user || runningRef.current) return;
@@ -57,49 +83,14 @@ export function useAiInsights() {
       setError(null);
 
       const now = new Date();
-      const { data: habits, error: habitsError } = await supabase
-        .from('habits')
-        .select('*')
-        .eq('user_id', user.id)
-        .eq('is_active', true)
-        .is('archived_at', null);
-      if (habitsError) throw habitsError;
-      if (!habits || habits.length === 0) {
-        setError('Crie um hábito para receber uma análise.');
+      const outcome = await produce(user.id, now);
+      if ('message' in outcome) {
+        setError(outcome.message);
         return;
       }
-
-      const ordered = sortHabits(habits);
-      const start = insightsStartDate(now).toISOString();
-      const completions = await fetchAllRows<Completion>((from, to) =>
-        supabase
-          .from('completions')
-          .select('*')
-          .in(
-            'habit_id',
-            ordered.map((h) => h.id)
-          )
-          .gte('completed_at', start)
-          .order('completed_at', { ascending: true })
-          .order('id', { ascending: true })
-          .range(from, to)
-      );
-      // Marcações ainda na fila de saída também contam.
-      const withPending = applyPendingOps(
-        completions,
-        await completionOutbox.getPendingOps(user.id)
-      );
-
-      const payload = buildInsightsPayload(ordered, withPending, now);
-      const { result, remaining, provider } = await aiService.getInsights(payload);
-      const entry: SavedInsights = {
-        result,
-        generatedAt: now.toISOString(),
-        remaining,
-        provider,
-      };
+      const entry: SavedInsights = { ...outcome, generatedAt: now.toISOString() };
       setSaved(entry);
-      void writeCache(CACHE_KEY, user.id, entry);
+      void writeCache(cacheKey, user.id, entry);
     } catch (err) {
       setError(
         err instanceof AiError ? err.message : errorMessageFor(err, aiErrorMessage('unknown'))
@@ -108,7 +99,68 @@ export function useAiInsights() {
       runningRef.current = false;
       setLoading(false);
     }
-  }, [user]);
+  }, [user, cacheKey, produce]);
 
   return { saved, loading, error, generate };
+}
+
+/** Análise com IA das últimas semanas de todos os hábitos (tela de estatísticas). */
+export function useAiInsights() {
+  const produce = useCallback(async (userId: string, now: Date): Promise<AnalysisOutcome> => {
+    const { data: habits, error } = await supabase
+      .from('habits')
+      .select('*')
+      .eq('user_id', userId)
+      .eq('is_active', true)
+      .is('archived_at', null);
+    if (error) throw error;
+    if (!habits || habits.length === 0) {
+      return { message: 'Crie um hábito para receber uma análise.' };
+    }
+
+    const ordered = sortHabits(habits);
+    const completions = await fetchCompletionsWithPending(
+      userId,
+      ordered.map((h) => h.id),
+      insightsStartDate(now)
+    );
+    return aiService.getInsights(buildInsightsPayload(ordered, completions, now));
+  }, []);
+
+  return useAiAnalysis('ai_insights', produce);
+}
+
+/** Análise com IA de um hábito (tela de detalhes). */
+export function useHabitAiInsights(habitId: string) {
+  const produce = useCallback(
+    async (userId: string, now: Date): Promise<AnalysisOutcome> => {
+      const { data: habit, error } = await supabase
+        .from('habits')
+        .select('*')
+        .eq('id', habitId)
+        .single();
+      if (error) throw error;
+
+      const completions = await fetchCompletionsWithPending(
+        userId,
+        [habitId],
+        insightsStartDate(now, HABIT_INSIGHTS_WEEKS)
+      );
+      const { data: streak } = await supabase
+        .from('streaks')
+        .select('current_streak, best_streak')
+        .eq('habit_id', habitId)
+        .maybeSingle();
+      const payload = buildHabitInsightsPayload(
+        habit,
+        completions,
+        { current: streak?.current_streak ?? 0, best: streak?.best_streak ?? 0 },
+        now
+      );
+      return aiService.getHabitInsights(payload);
+    },
+    [habitId]
+  );
+
+  return useAiAnalysis(`ai_habit_insights:${habitId}`, produce);
 }

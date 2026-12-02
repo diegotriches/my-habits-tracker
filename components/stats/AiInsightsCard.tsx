@@ -14,7 +14,26 @@ interface AiInsightsCardProps {
   loading: boolean;
   error: string | null;
   onGenerate: () => void;
+  /** Análise de um hábito só (tela de detalhes): outros textos, sem o nome do hábito em cada item. */
+  variant?: 'overview' | 'habit';
 }
+
+const TEXTS = {
+  overview: {
+    subtitle: 'Padrões e sugestões das últimas 8 semanas',
+    analyze: 'Analisar meus hábitos',
+    analyzing: 'Analisando seus hábitos',
+    privacy:
+      'Os nomes e o histórico dos seus hábitos são enviados a um serviço de IA externo (por padrão, o Google Gemini) para gerar a análise. A IA pode errar.',
+  },
+  habit: {
+    subtitle: 'Padrões e sugestões deste hábito nas últimas 12 semanas',
+    analyze: 'Analisar este hábito',
+    analyzing: 'Analisando o hábito',
+    privacy:
+      'O nome e o histórico deste hábito são enviados a um serviço de IA externo (por padrão, o Google Gemini) para gerar a análise. A IA pode errar.',
+  },
+} as const;
 
 const KIND_LABEL: Record<InsightKind, string> = {
   positive: 'Indo bem',
@@ -33,8 +52,11 @@ export const AiInsightsCard = React.memo(function AiInsightsCard({
   loading,
   error,
   onGenerate,
+  variant = 'overview',
 }: AiInsightsCardProps) {
   const { colors } = useTheme();
+  const texts = TEXTS[variant];
+  const showHabitName = variant === 'overview';
 
   const kindColor = (kind: InsightKind) =>
     kind === 'positive' ? colors.success : kind === 'attention' ? colors.warning : colors.primary;
@@ -51,7 +73,13 @@ export const AiInsightsCard = React.memo(function AiInsightsCard({
     saved && generatedAt && isSameDay(generatedAt, new Date()) ? saved.remaining : null;
 
   return (
-    <View style={[styles.card, { backgroundColor: colors.surface }]}>
+    <View
+      style={[
+        styles.card,
+        variant === 'habit' && styles.cardInSection,
+        { backgroundColor: colors.surface },
+      ]}
+    >
       <View style={styles.header}>
         <View style={[styles.iconCircle, { backgroundColor: colors.primaryLight }]}>
           <Icon name="sparkles" size={18} color={colors.primary} />
@@ -60,9 +88,7 @@ export const AiInsightsCard = React.memo(function AiInsightsCard({
           <Text style={[styles.title, { color: colors.textPrimary }]} accessibilityRole="header">
             Análise com IA
           </Text>
-          <Text style={[styles.subtitle, { color: colors.textSecondary }]}>
-            Padrões e sugestões das últimas 8 semanas
-          </Text>
+          <Text style={[styles.subtitle, { color: colors.textSecondary }]}>{texts.subtitle}</Text>
         </View>
       </View>
 
@@ -79,7 +105,7 @@ export const AiInsightsCard = React.memo(function AiInsightsCard({
               style={[styles.insight, { borderColor: colors.border }]}
               accessible
               accessibilityLabel={`${KIND_LABEL[insight.kind]}${
-                insight.habit ? `, ${insight.habit}` : ''
+                showHabitName && insight.habit ? `, ${insight.habit}` : ''
               }: ${insight.title}. ${insight.detail}`}
             >
               <View style={[styles.insightIcon, { backgroundColor: kindBackground(insight.kind) }]}>
@@ -88,7 +114,7 @@ export const AiInsightsCard = React.memo(function AiInsightsCard({
               <View style={{ flex: 1 }}>
                 <Text style={[styles.insightKind, { color: kindColor(insight.kind) }]}>
                   {KIND_LABEL[insight.kind]}
-                  {insight.habit ? ` · ${insight.habit}` : ''}
+                  {showHabitName && insight.habit ? ` · ${insight.habit}` : ''}
                 </Text>
                 <Text style={[styles.insightTitle, { color: colors.textPrimary }]}>
                   {insight.title}
@@ -128,11 +154,7 @@ export const AiInsightsCard = React.memo(function AiInsightsCard({
         accessibilityRole="button"
         accessibilityState={{ busy: loading, disabled: loading }}
         accessibilityLabel={
-          loading
-            ? 'Analisando seus hábitos'
-            : saved
-              ? 'Gerar nova análise'
-              : 'Analisar meus hábitos'
+          loading ? texts.analyzing : saved ? 'Gerar nova análise' : texts.analyze
         }
       >
         {loading ? (
@@ -142,21 +164,19 @@ export const AiInsightsCard = React.memo(function AiInsightsCard({
           </>
         ) : (
           <Text style={[styles.buttonText, { color: colors.textInverse }]}>
-            {saved ? 'Gerar nova análise' : 'Analisar meus hábitos'}
+            {saved ? 'Gerar nova análise' : texts.analyze}
           </Text>
         )}
       </TouchableOpacity>
 
-      <Text style={[styles.privacy, { color: colors.textTertiary }]}>
-        Os nomes e o histórico dos seus hábitos são enviados a um serviço de IA externo (por padrão,
-        o Google Gemini) para gerar a análise. A IA pode errar.
-      </Text>
+      <Text style={[styles.privacy, { color: colors.textTertiary }]}>{texts.privacy}</Text>
     </View>
   );
 });
 
 const styles = StyleSheet.create({
   card: { borderRadius: 12, padding: 16, marginTop: 20 },
+  cardInSection: { marginTop: 0 },
   header: { flexDirection: 'row', alignItems: 'center', gap: 12 },
   iconCircle: {
     width: 36,

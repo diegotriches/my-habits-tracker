@@ -44,11 +44,11 @@ export default function PrivacySettingsScreen() {
           <Text style={[styles.infoText, { color: colors.textSecondary }]}>
             Seus dados são armazenados de forma segura e utilizados exclusivamente para o
             funcionamento do aplicativo. Não compartilhamos suas informações com terceiros, exceto
-            quando você usa as funções de IA (análise nas estatísticas e “Descrever com IA”): nesse
-            momento, os nomes e o histórico dos hábitos, ou o texto digitado, são enviados ao
-            serviço de IA configurado — por padrão, o Google Gemini, no plano gratuito, em que o
-            Google pode usar o conteúdo para melhorar os produtos dele; também pode ser o Anthropic
-            Claude ou a OpenAI. Seu e-mail e seu nome não são enviados.
+            quando você usa as funções de IA (análise nas estatísticas ou nos detalhes de um hábito
+            e “Descrever com IA”): nesse momento, os nomes e o histórico dos hábitos, ou o texto
+            digitado, são enviados ao serviço de IA configurado — por padrão, o Google Gemini, no
+            plano gratuito, em que o Google pode usar o conteúdo para melhorar os produtos dele;
+            também pode ser o Anthropic Claude ou a OpenAI. Seu e-mail e seu nome não são enviados.
           </Text>
 
           <View style={[styles.dataItem, { borderTopColor: colors.border }]}>

@@ -1,7 +1,13 @@
 // supabase/functions/ai-assistant/request.test.ts
 // Rodado no CI com `deno test supabase/functions` (fora do Jest do app).
 import { assert, assertEquals, assertStringIncludes } from 'jsr:@std/assert@1';
-import { MAX_PAYLOAD_CHARS, MAX_TEXT_LENGTH, parseRequest } from './request.ts';
+import {
+  DAILY_LIMITS,
+  MAX_HABIT_PAYLOAD_CHARS,
+  MAX_PAYLOAD_CHARS,
+  MAX_TEXT_LENGTH,
+  parseRequest,
+} from './request.ts';
 
 const UNITS = ['litros', 'minutos', 'páginas'];
 const habit = { name: 'Ler', weeks: [] };
@@ -20,6 +26,26 @@ Deno.test('insights: sem hábitos, hábitos demais ou resumo grande demais são 
   const big = { name: 'x'.repeat(MAX_PAYLOAD_CHARS), weeks: [] };
   assertEquals(parseRequest({ feature: 'insights', payload: { habits: [big] } }), null);
   assertEquals(parseRequest({ feature: 'insights' }), null);
+});
+
+Deno.test('habit_insights: um hábito, com o mesmo formato de resposta da análise geral', () => {
+  const payload = { today: '2026-12-02', weeks: 12, habit, streak: { current: 3, best: 10 } };
+  const job = parseRequest({ feature: 'habit_insights', payload });
+  assert(job);
+  assertEquals(job.feature, 'habit_insights');
+  assertEquals(job.effort, 'medium');
+  assertEquals(JSON.parse(job.userContent), payload);
+  const insights = parseRequest({ feature: 'insights', payload: { habits: [habit] } });
+  assertEquals(job.schema, insights?.schema);
+  assert(DAILY_LIMITS.habit_insights > 0);
+});
+
+Deno.test('habit_insights: sem hábito, malformado ou grande demais é recusado', () => {
+  assertEquals(parseRequest({ feature: 'habit_insights' }), null);
+  assertEquals(parseRequest({ feature: 'habit_insights', payload: {} }), null);
+  assertEquals(parseRequest({ feature: 'habit_insights', payload: { habit: { name: 'Ler' } } }), null);
+  const big = { name: 'x'.repeat(MAX_HABIT_PAYLOAD_CHARS), weeks: [] };
+  assertEquals(parseRequest({ feature: 'habit_insights', payload: { habit: big } }), null);
 });
 
 Deno.test('habit_draft: pedido válido leva o texto e as unidades permitidas', () => {
@@ -69,7 +95,9 @@ function assertStrictSchema(schema: unknown, path = 'schema'): void {
 Deno.test('os schemas valem para o modo strict (exigência da OpenAI)', () => {
   const insights = parseRequest({ feature: 'insights', payload: { habits: [habit] } });
   const draft = parseRequest({ feature: 'habit_draft', text: 'ler', units: UNITS });
-  assert(insights && draft);
+  const habitInsights = parseRequest({ feature: 'habit_insights', payload: { habit } });
+  assert(insights && draft && habitInsights);
   assertStrictSchema(insights.schema);
   assertStrictSchema(draft.schema);
+  assertStrictSchema(habitInsights.schema);
 });

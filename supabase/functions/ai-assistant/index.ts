@@ -4,6 +4,8 @@
 //
 // - feature 'insights': recebe o resumo das últimas semanas dos hábitos
 //   (montado no app por `utils/aiInsights.ts`) e devolve observações.
+// - feature 'habit_insights': o mesmo, para um hábito só (tela de detalhes),
+//   com mais semanas e a sequência atual.
 // - feature 'habit_draft': recebe a descrição de um hábito em texto livre e
 //   devolve os campos do formulário de criação (normalizados no app por
 //   `utils/aiHabitDraft.ts`; o usuário revisa antes de salvar).

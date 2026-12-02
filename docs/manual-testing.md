@@ -1,6 +1,6 @@
 # Roteiro de testes manuais pendentes
 
-Testes que ainda precisam ser feitos no aparelho (não há testes automatizados de interface, notificações nem código nativo). As seções 1–20 são das correções de 11–12/11/2026; as 21–29, das mudanças de 19 a 27/11/2026, e precisam da build de produção de 27/11 (as seções 27 e 28 são nativas; as outras chegam por `eas update`, mas só a essa build); a 30, das funções de IA (02/12/2026); a 31, da correção da fila de marcações, e a 32, da refatoração dos formulários de hábito (ambas de 02/12/2026); a 33, da atualização para a SDK 58, que exige build nova, e a 34, dos lembretes pulados com a meta semanal batida (que só chega a essa build). Marque cada item ao concluir e remova a seção quando estiver toda validada.
+Testes que ainda precisam ser feitos no aparelho (não há testes automatizados de interface, notificações nem código nativo). As seções 1–20 são das correções de 11–12/11/2026; as 21–29, das mudanças de 19 a 27/11/2026, e precisam da build de produção de 27/11 (as seções 27 e 28 são nativas; as outras chegam por `eas update`, mas só a essa build); a 30, das funções de IA (02/12/2026); a 31, da correção da fila de marcações, e a 32, da refatoração dos formulários de hábito (ambas de 02/12/2026); a 33, da atualização para a SDK 58, que exige build nova, a 34, dos lembretes pulados com a meta semanal batida, e a 35, da análise com IA por hábito (ambas só chegam a essa build). Marque cada item ao concluir e remova a seção quando estiver toda validada.
 
 Já validado no Galaxy S23 nessa época: alarmes (desativar/editar/excluir lembrete, vários lembretes por hábito, frequência, "Adiar"), ressincronização ao reinstalar/offline/lembrete iminente, ícone, toque na notificação, "Feito" com o app fechado e aberto, "Registrar", sons Sino e Gota d'água, horário sem deriva, reboot e nome atualizado após editar.
 
@@ -426,3 +426,19 @@ Hábito com meta semanal (ex.: "3x por semana", ou dias específicos) não é ma
 - [ ] Offline: marque o dia que bate a meta sem rede; o lembrete do dia seguinte não toca
 - [ ] Fechar e abrir o app depois de bater a meta (ressincronização): os lembretes continuam pulados até domingo
 - [ ] Limitação conhecida: com o app fechado, "Feito" pela notificação no dia que bate a meta pula só o dia; os outros dias da semana passam a ser pulados ao abrir o app
+
+## 35. Análise com IA por hábito
+
+Antes: migration `20261202180000_ai_habit_insights.sql` aplicada e deploy da função `ai-assistant` feito (nessa ordem). Só JS no app, mas depende da build da SDK 58 (seção 33).
+
+- [ ] Nos detalhes de um hábito com algumas semanas de histórico, o card "Análise com IA" aparece depois do calendário; "Analisar este hábito" gera resumo e 2 a 4 observações sobre ele, sem repetir o nome do hábito em cada item
+- [ ] Os números citados batem com o hábito (dias feitos, dia da semana mais forte/fraco, sequência)
+- [ ] Hábito negativo: marcar aparece como algo bom ("evitou"), nunca como falha
+- [ ] Hábito com meta numérica e hábito com meta semanal: a análise respeita a meta
+- [ ] Hábito criado há poucos dias: a análise diz que ainda há pouco histórico
+- [ ] Fechar e abrir os detalhes: a última análise daquele hábito aparece (e a de outro hábito não se mistura)
+- [ ] "Restam N análises hoje": começa em 9 depois da primeira e é separado da análise das estatísticas (5 por dia) — gerar uma não gasta a outra
+- [ ] Na 11ª no mesmo dia: mensagem de limite diário
+- [ ] Hábito arquivado: o card não aparece
+- [ ] Offline: aviso "Sem conexão"
+- [ ] Dados e Privacidade menciona a análise nos detalhes de um hábito

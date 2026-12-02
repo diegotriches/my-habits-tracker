@@ -4,7 +4,7 @@ Melhorias sugeridas em 02/12/2026, depois das funções de IA. Os itens 1 (teste
 
 ## Em andamento (nesta ordem)
 
-1. **Análise com IA por hábito** (item 8): um resumo específico na tela de detalhes de cada hábito, além da análise geral das estatísticas. Reaproveita a Edge Function `ai-assistant` (nova `feature`, com limite próprio em `DAILY_LIMITS` e valor novo no enum `ai_feature`) e a cota diária.
+Nada: os quatro itens combinados (4, 5, 7 e 8) foram feitos. Próximo passo: revisar a lista abaixo.
 
 ## A decidir
 
@@ -18,6 +18,7 @@ Revisar depois dos itens acima: fazer ou descartar.
 
 ## Concluídos
 
+- 02/12/2026 — Análise com IA por hábito (item 8): card na tela de detalhes, feature `habit_insights` na `ai-assistant` (10 por dia), migration `20261202180000_ai_habit_insights.sql`; mesmo formato de resposta da análise geral. Precisa da migration aplicada e do deploy da função.
 - 02/12/2026 — Não lembrar com a meta semanal batida (item 7): `reminderSkipUntil` (`utils/reminderSchedule.ts`), aplicado pela ressincronização e a cada marcação da semana pelo plano do `todayReminderService`; com testes. Só JS, mas depende da build da SDK 58 para chegar ao aparelho. Limitação: o "Feito" com o app fechado só pula o dia; a semana passa a valer ao abrir o app.
 - 02/12/2026 — Expo SDK 54 → 58 (item 5): React Native 0.88, React 19.3, TypeScript 6. O `npm audit` caiu de 25 alertas (5 altos) para 20 moderados, todos em ferramentas de desenvolvimento (Jest, `@expo/fingerprint`); o do parse de deep links saiu. Exige build nova; falta validar no aparelho (seção 33 do [manual-testing.md](manual-testing.md)).
 - 02/12/2026 — Tipar os formulários de hábito (item 4): estado comum em `hooks/useHabitFormState.ts`, regras em `utils/habitForm.ts` (com testes), `createHabit`/`updateHabit` tipados pelo schema; sem `any` nos formulários.

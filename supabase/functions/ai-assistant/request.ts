@@ -5,15 +5,16 @@
 // ser testável (request.test.ts, rodado no CI com `deno test`).
 //
 // Os formatos de resposta precisam bater com o que o app valida:
-// `parseInsightsResult` (utils/aiInsights.ts) e `normalizeHabitDraft`
-// (utils/aiHabitDraft.ts).
+// `parseInsightsResult` (utils/aiInsights.ts; vale para 'insights' e
+// 'habit_insights') e `normalizeHabitDraft` (utils/aiHabitDraft.ts).
 
-/** Pedidos por usuário e dia (fuso de São Paulo). */
-export const DAILY_LIMITS = { insights: 5, habit_draft: 20 } as const;
+/** Pedidos por usuário e dia (fuso de São Paulo). Cada chave é um valor do enum `ai_feature`. */
+export const DAILY_LIMITS = { insights: 5, habit_draft: 20, habit_insights: 10 } as const;
 export type Feature = keyof typeof DAILY_LIMITS;
 
 export const MAX_TEXT_LENGTH = 300;
 export const MAX_PAYLOAD_CHARS = 60_000;
+export const MAX_HABIT_PAYLOAD_CHARS = 20_000;
 
 // ---------------------------------------------------------------------------
 // Prompts e formatos de resposta
@@ -56,6 +57,22 @@ const INSIGHTS_SCHEMA = {
     },
   },
 };
+
+const HABIT_INSIGHTS_SYSTEM = `Você é o assistente de um app de rastreamento de hábitos. Recebe, em JSON, um resumo das últimas semanas de UM hábito do usuário, já contado pelo app, e escreve uma análise desse hábito. Escreva em português do Brasil, num tom encorajador e direto, sem julgar.
+
+Como ler os dados:
+- today: a data de hoje. habit.weeks: uma entrada por semana, de domingo a sábado. daysDone = dias feitos; target = dias exigidos na semana (null quando a meta não é semanal, ex.: "10x por mês"); partial = semana em andamento ou semana em que o hábito foi criado — não trate como falha.
+- habit.type "negative": hábito a evitar. Marcar significa que o usuário conseguiu evitar, ou seja, é bom.
+- habit.numericGoal: meta numérica por dia. Nesses hábitos daysDone conta só os dias em que o valor foi atingido, e numericDaysLogged conta os dias com algum registro.
+- habit.weekdayDone: dias feitos por dia da semana no período, de domingo a sábado.
+- streak.current e streak.best: sequência atual e a melhor, em dias feitos (nas metas semanais, soma os dias das semanas seguidas em que a meta foi batida).
+- Hábito criado há poucos dias (habit.createdAt) ainda não tem histórico para conclusões firmes; diga isso.
+
+Responda com:
+- summary: uma ou duas frases sobre como o hábito está indo no período.
+- insights: de 2 a 4 observações sobre este hábito, as mais úteis primeiro. kind "positive" para o que vai bem; "attention" para o que está caindo ou abaixo da meta; "suggestion" para um ajuste concreto (ex.: o dia da semana mais fraco, uma meta que não está sendo alcançada, a tendência das últimas semanas, como recuperar a sequência). habit = null. title curto, de até 8 palavras. detail com uma ou duas frases que citam os números que sustentam a observação.
+
+Baseie-se só nos dados recebidos e não invente causas que eles não mostram. Não dê conselhos médicos.`;
 
 const DRAFT_SYSTEM = `Você converte a descrição de um hábito, escrita pelo usuário de um app de hábitos, nos campos do formulário de criação.
 
@@ -137,6 +154,23 @@ export function parseRequest(body: unknown): Job | null {
       feature: 'insights',
       schemaName: 'insights',
       system: INSIGHTS_SYSTEM,
+      userContent: serialized,
+      schema: INSIGHTS_SCHEMA,
+      effort: 'medium',
+    };
+  }
+
+  if (b.feature === 'habit_insights') {
+    const payload = b.payload as Record<string, unknown> | undefined;
+    const habit = payload?.habit as Record<string, unknown> | undefined;
+    if (!payload || typeof payload !== 'object' || !habit || typeof habit !== 'object') return null;
+    if (typeof habit.name !== 'string' || !Array.isArray(habit.weeks)) return null;
+    const serialized = JSON.stringify(payload);
+    if (serialized.length > MAX_HABIT_PAYLOAD_CHARS) return null;
+    return {
+      feature: 'habit_insights',
+      schemaName: 'habit_insights',
+      system: HABIT_INSIGHTS_SYSTEM,
       userContent: serialized,
       schema: INSIGHTS_SCHEMA,
       effort: 'medium',

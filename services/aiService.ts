@@ -8,7 +8,12 @@ import { FunctionsHttpError } from '@supabase/supabase-js';
 import { getAllTargetUnits } from '@/constants/HabitForm';
 import { AiError, toAiErrorCode } from '@/utils/aiErrors';
 import { HabitFormDraft, normalizeHabitDraft } from '@/utils/aiHabitDraft';
-import { InsightsPayload, InsightsResult, parseInsightsResult } from '@/utils/aiInsights';
+import {
+  HabitInsightsPayload,
+  InsightsPayload,
+  InsightsResult,
+  parseInsightsResult,
+} from '@/utils/aiInsights';
 import { isNetworkError } from '@/utils/networkErrors';
 import { supabase } from './supabase';
 
@@ -47,6 +52,16 @@ export const aiService = {
     payload: InsightsPayload
   ): Promise<{ result: InsightsResult; remaining: number; provider: string | null }> {
     const { result, remaining, provider } = await invokeAi({ feature: 'insights', payload });
+    const parsed = parseInsightsResult(result);
+    if (!parsed) throw new AiError('ai_unavailable');
+    return { result: parsed, remaining, provider: provider ?? null };
+  },
+
+  /** Análise de um hábito só (tela de detalhes). */
+  async getHabitInsights(
+    payload: HabitInsightsPayload
+  ): Promise<{ result: InsightsResult; remaining: number; provider: string | null }> {
+    const { result, remaining, provider } = await invokeAi({ feature: 'habit_insights', payload });
     const parsed = parseInsightsResult(result);
     if (!parsed) throw new AiError('ai_unavailable');
     return { result: parsed, remaining, provider: provider ?? null };

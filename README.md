@@ -233,9 +233,10 @@ O ícone de gráfico no cabeçalho da home abre `app/stats`: o ano em 12 mini-ca
 
 ### Funções de IA
 
-Duas funções usam IA, sempre sob demanda:
+Três funções usam IA, sempre sob demanda:
 
 - **Análise com IA** (card no fim de `app/stats`): observações e sugestões sobre as últimas 8 semanas dos hábitos em uso. A última análise fica guardada no aparelho (cache offline, `ai_insights`) e aparece ao abrir a tela.
+- **Análise com IA de um hábito** (card na tela de detalhes, fora dos arquivados): o mesmo, para um hábito só, com 12 semanas e a sequência atual e a melhor (`buildHabitInsightsPayload`, `useHabitAiInsights`). A última fica guardada por hábito (`ai_habit_insights:<id>`).
 - **Descrever com IA** (no topo do formulário de criação): o usuário escreve o hábito com as próprias palavras ("ler 10 páginas toda noite, lembrete às 22h") e a IA preenche nome, tipo, frequência, meta numérica e lembretes. Nada é salvo antes de ele revisar e tocar em Salvar.
 
 Como funciona:
@@ -251,9 +252,9 @@ Como funciona:
 
   O segredo opcional `AI_MODEL` troca o modelo do provedor. Trocar de provedor é só mudar os segredos: o app não muda (os avisos do app falam em "serviço de IA externo, por padrão o Google Gemini"). Se mudar o padrão, atualize esses avisos e a tela de Dados e Privacidade.
 
-- **Cota diária por usuário**: 5 análises e 20 preenchimentos por dia (fuso de São Paulo), na tabela `ai_usage` (migration `20261202120000_ai_usage.sql`). Só a função escreve nela (as funções SQL `consume_ai_quota` / `refund_ai_quota` só aceitam a chave de serviço); falha da IA devolve a vez. Os limites ficam em `DAILY_LIMITS`, na função.
-- **A IA não recebe o histórico bruto**: `buildInsightsPayload` (`utils/aiInsights.ts`, com testes) resume cada hábito por semana com as regras do app (meta semanal, meta numérica só conta ao atingir o valor, semana de domingo a sábado), e a IA só interpreta. Vão só nomes, tipos, frequências e números: nada de e-mail, nome do usuário ou ids.
-- **O que volta é validado no app**: `parseInsightsResult` (mesmo arquivo) descarta itens malformados, e `normalizeHabitDraft` (`utils/aiHabitDraft.ts`, com testes) põe o rascunho dentro das regras do formulário (limites de tamanho, unidades conhecidas, horários válidos, até 5 lembretes). Os erros da função (`quota_exceeded`, `refused`, ...) viram mensagens em `utils/aiErrors.ts`.
+- **Cota diária por usuário**: 5 análises gerais, 10 por hábito e 20 preenchimentos por dia (fuso de São Paulo), na tabela `ai_usage` (migrations `20261202120000_ai_usage.sql` e `20261202180000_ai_habit_insights.sql`, que acrescenta `habit_insights` ao enum `ai_feature` — cada função nova precisa de um valor nele, antes do deploy). Só a função escreve nela (as funções SQL `consume_ai_quota` / `refund_ai_quota` só aceitam a chave de serviço); falha da IA devolve a vez. Os limites ficam em `DAILY_LIMITS`, na função.
+- **A IA não recebe o histórico bruto**: `buildInsightsPayload` / `buildHabitInsightsPayload` (`utils/aiInsights.ts`, com testes) resume cada hábito por semana com as regras do app (meta semanal, meta numérica só conta ao atingir o valor, semana de domingo a sábado), e a IA só interpreta. Vão só nomes, tipos, frequências e números: nada de e-mail, nome do usuário ou ids.
+- **O que volta é validado no app**: `parseInsightsResult` (mesmo arquivo, para as duas análises, que usam o mesmo formato de resposta) descarta itens malformados, e `normalizeHabitDraft` (`utils/aiHabitDraft.ts`, com testes) põe o rascunho dentro das regras do formulário (limites de tamanho, unidades conhecidas, horários válidos, até 5 lembretes). Os erros da função (`quota_exceeded`, `refused`, ...) viram mensagens em `utils/aiErrors.ts`.
 - Exige conexão (`ensureOnline()` antes de chamar). A tela de Dados e Privacidade e os próprios cards avisam que os dados vão para um serviço de IA externo.
 
 Configuração (uma vez): crie uma chave gratuita no Google AI Studio, cadastre-a no Supabase e suba a função:

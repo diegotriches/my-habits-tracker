@@ -389,7 +389,7 @@ export type Database = {
       set_habit_order: { Args: { habit_ids: string[] }; Returns: undefined }
     }
     Enums: {
-      ai_feature: "insights" | "habit_draft"
+      ai_feature: "insights" | "habit_draft" | "habit_insights"
       frequency_goal_period: "week" | "month" | "custom"
       habit_frequency_type: "daily" | "weekly" | "custom"
       habit_type: "positive" | "negative"
@@ -520,7 +520,7 @@ export type CompositeTypes<
 export const Constants = {
   public: {
     Enums: {
-      ai_feature: ["insights", "habit_draft"],
+      ai_feature: ["insights", "habit_draft", "habit_insights"],
       frequency_goal_period: ["week", "month", "custom"],
       habit_frequency_type: ["daily", "weekly", "custom"],
       habit_type: ["positive", "negative"],

@@ -1,6 +1,7 @@
 // utils/aiInsights.ts
 //
-// Análise com IA (tela de estatísticas) — lógica pura, coberta por testes.
+// Análise com IA (tela de estatísticas, e por hábito na tela de detalhes) —
+// lógica pura, coberta por testes.
 //
 // A IA não recebe o histórico bruto: o app resume as últimas semanas de cada
 // hábito em números já contados com as regras do app (meta semanal, meta
@@ -18,6 +19,8 @@ import { formatSelectedDays, getFrequencyGoal } from './habitHelpers';
 export const INSIGHTS_WEEKS = 8;
 /** Limite de hábitos enviados, para o pedido não crescer sem controle. */
 export const INSIGHTS_MAX_HABITS = 30;
+/** Semanas da análise de um hábito só (cabe mais histórico num pedido menor). */
+export const HABIT_INSIGHTS_WEEKS = 12;
 
 type InsightsHabitSource = Pick<
   Habit,
@@ -66,6 +69,15 @@ export interface InsightsPayload {
   today: string;
   weeks: number;
   habits: InsightsHabit[];
+}
+
+/** Análise de um hábito: o mesmo resumo, mais a sequência atual e a melhor. */
+export interface HabitInsightsPayload {
+  today: string;
+  weeks: number;
+  habit: InsightsHabit;
+  /** Em dias feitos, como na tela de detalhes. */
+  streak: { current: number; best: number };
 }
 
 /** Primeiro dia buscado no banco para a análise (domingo da semana mais antiga). */
@@ -175,6 +187,26 @@ export function buildInsightsPayload(
   });
 
   return { today: dayKey(today), weeks, habits: result };
+}
+
+/**
+ * Resumo de um hábito para a análise da tela de detalhes.
+ *
+ * @param completions conclusões do hábito desde `insightsStartDate(now, HABIT_INSIGHTS_WEEKS)`
+ */
+export function buildHabitInsightsPayload(
+  habit: InsightsHabitSource,
+  completions: InsightsCompletionSource[],
+  streak: { current: number; best: number },
+  now: Date
+): HabitInsightsPayload {
+  const { today, weeks, habits } = buildInsightsPayload(
+    [habit],
+    completions.filter((c) => c.habit_id === habit.id),
+    now,
+    HABIT_INSIGHTS_WEEKS
+  );
+  return { today, weeks, habit: habits[0], streak };
 }
 
 // ---------------------------------------------------------------------------

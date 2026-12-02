@@ -11,7 +11,9 @@ import { HabitNotificationsModal } from '@/components/habits/HabitNotificationsM
 import { ConfirmDialog } from '@/components/ui/ConfirmDialog';
 import { SuccessToast } from '@/components/ui/SuccessToast';
 import { Icon } from '@/components/ui/Icon';
+import { AiInsightsCard } from '@/components/stats/AiInsightsCard';
 import { useHabitDetails } from '@/hooks/useHabitDetails';
+import { useHabitAiInsights } from '@/hooks/useAiInsights';
 import { useHabits } from '@/hooks/useHabits';
 import { useAuth } from '@/hooks/useAuth';
 import { useDeleteHabitConfirm } from '@/hooks/useDeleteHabitConfirm';
@@ -68,6 +70,7 @@ export default function HabitDetailsScreen() {
     refetchStreak,
     refetchHabit,
   } = useHabitDetails(id as string);
+  const aiInsights = useHabitAiInsights(id as string);
 
   // Ao voltar para a tela (ex.: depois de editar o hábito), recarrega o
   // hábito em silêncio. O primeiro foco é coberto pelo fetch inicial.
@@ -413,6 +416,19 @@ export default function HabitDetailsScreen() {
             isNegative={habit.type === 'negative'}
           />
         </View>
+
+        {/* Análise com IA (arquivado fica de fora, como nas estatísticas) */}
+        {!habit.archived_at && (
+          <View style={styles.section}>
+            <AiInsightsCard
+              variant="habit"
+              saved={aiInsights.saved}
+              loading={aiInsights.loading}
+              error={aiInsights.error}
+              onGenerate={aiInsights.generate}
+            />
+          </View>
+        )}
 
         {/* Notificações — Botão resumo (arquivado não tem lembretes) */}
         {!habit.archived_at && (
