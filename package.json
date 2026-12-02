@@ -12,8 +12,8 @@
     "lint": "eslint .",
     "format": "prettier --write .",
     "format:check": "prettier --check .",
-    "check:functions": "deno check supabase/functions/*/index.ts",
-    "test:functions": "deno test supabase/functions"
+    "check:functions": "deno check --no-lock --node-modules-dir=none supabase/functions/*/index.ts",
+    "test:functions": "deno test --no-lock --node-modules-dir=none --allow-env supabase/functions"
   },
   "dependencies": {
     "@react-native-async-storage/async-storage": "2.2.0",
