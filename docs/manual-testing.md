@@ -1,6 +1,6 @@
 # Roteiro de testes manuais pendentes
 
-Testes que ainda precisam ser feitos no aparelho (não há testes automatizados de interface, notificações nem código nativo). As seções 1–20 são das correções de 11–12/11/2026; as 21–29, das mudanças de 19 a 27/11/2026, e precisam da build de produção de 27/11 (as seções 27 e 28 são nativas; as outras chegam por `eas update`, mas só a essa build); a 30, das funções de IA (02/12/2026). Marque cada item ao concluir e remova a seção quando estiver toda validada.
+Testes que ainda precisam ser feitos no aparelho (não há testes automatizados de interface, notificações nem código nativo). As seções 1–20 são das correções de 11–12/11/2026; as 21–29, das mudanças de 19 a 27/11/2026, e precisam da build de produção de 27/11 (as seções 27 e 28 são nativas; as outras chegam por `eas update`, mas só a essa build); a 30, das funções de IA (02/12/2026); a 31, da correção da fila de marcações (02/12/2026). Marque cada item ao concluir e remova a seção quando estiver toda validada.
 
 Já validado no Galaxy S23 nessa época: alarmes (desativar/editar/excluir lembrete, vários lembretes por hábito, frequência, "Adiar"), ressincronização ao reinstalar/offline/lembrete iminente, ícone, toque na notificação, "Feito" com o app fechado e aberto, "Registrar", sons Sino e Gota d'água, horário sem deriva, reboot e nome atualizado após editar.
 
@@ -344,3 +344,11 @@ Antes: migration `20261202120000_ai_usage.sql` aplicada, segredo `GEMINI_API_KEY
 - [ ] Com `AI_PROVIDER=openai` e `OPENAI_API_KEY`: idem, com "Gerada por OpenAI"
 - [ ] Com `AI_PROVIDER` apontando para um provedor sem chave cadastrada: o app mostra "A IA ainda não está configurada no servidor" e nada da cota é consumido
 - [ ] Voltando ao Gemini (`secrets unset AI_PROVIDER`): funciona de novo, sem update do app
+
+## 31. Marcações rápidas seguidas
+
+Correção na fila de saída: duas marcações mais rápidas que a gravação no aparelho podiam se apagar (a segunda sumia sem erro). Só JS: chega por `eas update`.
+
+- [ ] Na home, marque rapidamente o dia de hoje em 3 ou 4 hábitos seguidos; puxe para atualizar (ou feche e abra o app): todas continuam marcadas
+- [ ] Mesmo teste no modo avião; depois reconecte: todas são enviadas e continuam marcadas
+- [ ] Marque e desmarque o mesmo dia várias vezes, rápido: o estado final (marcado ou não) é o que fica depois de atualizar

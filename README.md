@@ -114,11 +114,13 @@ npm test               # testes (Jest)
 npm run typecheck      # tipos
 npm run lint           # ESLint (regras do Expo)
 npm run format         # Prettier (format:check só confere)
+npm run check:functions  # tipos das Edge Functions (exige o Deno instalado)
+npm run test:functions   # testes das Edge Functions (Deno)
 ```
 
-O **CI** (GitHub Actions, `.github/workflows/ci.yml`) roda tipos, lint, formatação e testes a cada push e pull request. Avisos do lint aparecem, mas não falham o CI.
+O **CI** (GitHub Actions, `.github/workflows/ci.yml`) roda tipos, lint, formatação e testes a cada push e pull request, e, num job à parte, os tipos e os testes das Edge Functions com o Deno — elas ficam fora do `tsc`, do lint e do Jest do app, e sem esse job um erro nelas só apareceria no deploy. Avisos do lint aparecem, mas não falham o CI.
 
-Jest com o preset `jest-expo`. Os testes ficam em `__tests__/` (`*.test.ts`) e cobrem a lógica pura: cálculo de streak (`utils/streak.ts`), operações da fila offline (`utils/completionOps.ts`), formato do backup e CSV (`utils/backupFormat.ts`) e helpers de agenda e texto. Rodam no fuso `America/Sao_Paulo` (`jest.global-setup.js`), já que o app agrupa conclusões pelo dia local. O comportamento no aparelho (notificações, alarmes, offline) é validado pelo roteiro manual em [docs/manual-testing.md](docs/manual-testing.md).
+Jest com o preset `jest-expo`. Os testes ficam em `__tests__/` (`*.test.ts`) e cobrem a lógica pura: cálculo de streak (`utils/streak.ts`), operações da fila offline (`utils/completionOps.ts`), formato do backup e CSV (`utils/backupFormat.ts`), resumo e respostas da IA e helpers de agenda e texto. Os serviços que guardam estado no aparelho — a fila de saída (`services/completionOutbox.ts`) e a ordem pendente dos hábitos (`services/habitOrderService.ts`) — têm testes em `services/__tests__/`, com o mock oficial do AsyncStorage e um Supabase falso em memória (`services/__tests__/fakeSupabase.ts`), incluindo os casos de corrida (marcações seguidas, arrastar durante um envio). As Edge Functions têm testes Deno ao lado do código (`supabase/functions/ai-assistant/*.test.ts`: validação do pedido, escolha do provedor e leitura das respostas do Gemini e da OpenAI, sem rede). Rodam no fuso `America/Sao_Paulo` (`jest.global-setup.js`), já que o app agrupa conclusões pelo dia local. O comportamento no aparelho (notificações, alarmes, offline) é validado pelo roteiro manual em [docs/manual-testing.md](docs/manual-testing.md).
 
 ## Build e distribuição
 

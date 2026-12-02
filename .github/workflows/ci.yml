@@ -1,5 +1,6 @@
 # .github/workflows/ci.yml
-# Checagens a cada push e pull request: tipos, lint, formatação e testes.
+# Checagens a cada push e pull request: tipos, lint, formatação e testes do app
+# e, à parte, tipos e testes das Edge Functions (Deno).
 name: CI
 
 on:
@@ -32,3 +33,21 @@ jobs:
 
       - name: Testes
         run: npm test -- --ci
+
+  functions:
+    # As Edge Functions rodam no Deno e ficam fora do tsc, do lint e do Jest
+    # do app: sem este job, um erro nelas só apareceria no deploy.
+    name: Edge Functions (Deno)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: denoland/setup-deno@v2
+        with:
+          deno-version: v2.x
+
+      - name: Tipos
+        run: npm run check:functions
+
+      - name: Testes
+        run: npm run test:functions

@@ -51,6 +51,17 @@ const waiters = new Map<string, (result: OutboxResult) => void>();
 let flushing: Promise<void> | null = null;
 let flushAgain = false;
 
+// Toda leitura-e-gravação da fila passa por aqui, uma de cada vez. Sem isso,
+// duas marcações seguidas (mais rápidas que o AsyncStorage) liam a mesma fila
+// e a segunda gravação apagava a primeira — a marcação sumia sem erro.
+let queueLock: Promise<unknown> = Promise.resolve();
+
+function withQueueLock<T>(fn: () => Promise<T>): Promise<T> {
+  const run = queueLock.then(fn);
+  queueLock = run.catch(() => {});
+  return run;
+}
+
 async function readQueue(): Promise<CompletionOp[]> {
   try {
     const raw = await AsyncStorage.getItem(STORAGE_KEY);
@@ -158,8 +169,11 @@ async function runFlush(): Promise<void> {
     if (result === 'retry') break; // sem rede: tenta tudo de novo depois
 
     // Relê antes de remover: novas operações podem ter entrado durante o envio.
-    queue = (await readQueue()).filter((o) => o.id !== op.id);
-    await writeQueue(queue);
+    queue = await withQueueLock(async () => {
+      const rest = (await readQueue()).filter((o) => o.id !== op.id);
+      await writeQueue(rest);
+      return rest;
+    });
 
     if (result === 'synced') {
       syncedHabits.add(op.habitId);
@@ -193,13 +207,15 @@ export const completionOutbox = {
 
     const result = new Promise<OutboxResult>((resolve) => waiters.set(op.id, resolve));
 
-    const queue = await readQueue();
-    const kept = queue.filter((o) => {
-      const sameSlot = o.habitId === op.habitId && o.day === op.day;
-      if (sameSlot) resolveWaiter(o.id, 'superseded');
-      return !sameSlot;
+    await withQueueLock(async () => {
+      const queue = await readQueue();
+      const kept = queue.filter((o) => {
+        const sameSlot = o.habitId === op.habitId && o.day === op.day;
+        if (sameSlot) resolveWaiter(o.id, 'superseded');
+        return !sameSlot;
+      });
+      await writeQueue([...kept, op]);
     });
-    await writeQueue([...kept, op]);
 
     // Marcou/desmarcou hoje: pula ou devolve os lembretes de hoje (offline também).
     void todayReminderService.onOpEnqueued(op).catch((error) => {

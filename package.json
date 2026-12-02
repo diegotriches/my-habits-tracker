@@ -11,7 +11,9 @@
     "typecheck": "tsc --noEmit",
     "lint": "eslint .",
     "format": "prettier --write .",
-    "format:check": "prettier --check ."
+    "format:check": "prettier --check .",
+    "check:functions": "deno check supabase/functions/*/index.ts",
+    "test:functions": "deno test supabase/functions"
   },
   "dependencies": {
     "@react-native-async-storage/async-storage": "2.2.0",
